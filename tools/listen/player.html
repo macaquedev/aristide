@@ -1,198 +1,189 @@
 <!doctype html><!-- Aristide listening room -->
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Listening room · Aristide</title>
 <style>
-:root{color-scheme:dark;--bg:#101216;--surface:#191c21;--line:#32363e;--muted:#a5aab4;--ink:#f3f5f8;--accent:#96e6c2;font:16px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
-*{box-sizing:border-box}body{max-width:1290px;margin:auto;padding:0 4vw 40px}
-header,nav,.line,.transport,.row,.between,.pair{display:flex;align-items:center;gap:12px}
-header{height:86px;border-bottom:1px solid var(--line)}header span{color:var(--muted)}
-main{display:grid;grid-template-columns:minmax(340px, .95fr) minmax(430px,1.12fr);gap:5vw;padding-top:44px}
-aside{align-self:start;position:sticky;top:20px;min-width:0}
-section{min-width:0}.between{justify-content:space-between}
-small,.muted,time,.label{font-size:13px;color:var(--muted)}
-b,h1,strong,button{font-weight:600}h1{font-size:32px;line-height:1.18;letter-spacing:-.03em;margin:12px 0 8px}
-button,select,input{font:inherit;color:inherit;accent-color:var(--accent)}
-button,select{cursor:pointer;background:transparent;border:1px solid transparent;min-height:48px;padding:0 14px;border-radius:8px}
-button:hover,select,.panel{background:var(--surface)}button:hover,select{border-color:var(--line)}
-button:disabled{opacity:.32;cursor:default}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.label{letter-spacing:.13em;text-transform:uppercase;font-weight:600}
-.panel{padding:28px;border-radius:16px}
-.panel button:hover{background:var(--line)}
-#wave{position:relative;height:134px;margin:24px 0 0}
-#wave svg{width:100%;height:100%;stroke:none}
-#seek{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+:root{color-scheme:dark;--bg:#101214;--ink:#f2f4f5;--muted:#adb4b9;--line:#373d41;--accent:#99e7c7;
+  font:16px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--bg);accent-color:var(--accent)}
+*{box-sizing:border-box}
+body{margin:auto;max-width:500px;padding:clamp(16px,9vh,96px) 18px 18px}
+header,.line,#switches{display:flex;align-items:center;gap:10px}
+header,.between{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:20px}
+header,small,time,#context,#note,label,a,summary{font-size:13px;color:var(--muted)}
+h1,button,b{font-weight:600}
+h1{font-size:23px;letter-spacing:-.02em;line-height:1.22;margin:0 0 6px}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{background:transparent;border:1px solid var(--line);min-height:44px;border-radius:8px;padding:0 12px}
+button:disabled{cursor:default}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header button{color:var(--ink);border:0;padding:0 4px}
+#switches{margin-top:20px;align-items:stretch}
+#switches button{flex:1;min-width:0;min-height:56px;padding:6px}
+#switches b{font-size:13px;margin-right:8px}
+button[aria-pressed=true],#play{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+#wave{margin:16px 0 2px;position:relative;height:48px}
+#wave svg,#seek{width:100%;height:100%;display:block}
+#seek{position:absolute;inset:0;margin:0;opacity:0}
 #wave:focus-within{outline:1px solid var(--accent)}
 time{font-variant-numeric:tabular-nums}
-.transport{justify-content:center;margin:22px 0}
-.transport button{height:58px;width:58px;display:grid;place-items:center;padding:0}
-#play{background:var(--accent);color:var(--bg);border-radius:50%;height:68px;width:68px}
-#play svg{width:30px;height:30px;fill:currentColor}
-#volume{width:100%;min-width:60px}
-#note{margin:18px 0 0;min-height:1.4em;color:var(--accent);font-size:13px}
-#switches{margin-top:18px;display:flex;gap:8px}
-#switches:empty{display:none}
-#switches button{flex:1;border:1px solid var(--line)}
-#switches button[aria-pressed=true],.pair button[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-nav{border-bottom:1px solid var(--line);gap:20px;margin-bottom:20px}
-nav button{padding:0 2px;color:var(--muted);border:0;border-radius:0;border-bottom:3px solid transparent}
-nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-#rows{margin-top:12px}
-.row{min-height:76px;border-bottom:1px solid var(--line);justify-content:space-between}
-.row b,.row small{display:block}
-.pair{gap:8px}
-.pair button{width:62px;height:54px;border-color:var(--line);font-weight:600}
-.pair button:only-child{width:132px}
-.track{padding:6px 12px;text-align:left;flex:1;min-width:0}
-.track[aria-pressed=true],button[aria-pressed=true]{color:var(--accent)}
-#filter{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-#filter:empty{display:none}
-#filter select{min-width:0;flex:1}
-#subtitle{color:var(--muted);min-height:1.4em}
-#references{margin-top:32px;border-top:1px solid var(--line);padding-top:18px}
-#references a{display:inline-block;color:var(--ink);margin:14px 14px 0 0;font-size:13px;text-underline-offset:4px}
+#note{text-align:center}
+.transport{margin-top:14px}
+#play{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;padding:0}
+#play svg{width:24px;height:24px;fill:currentColor}
+#loop,#save{font-size:13px}
+#volume{width:100%;min-width:0;margin:0;height:44px}
+.volume{margin-left:auto;width:34%;gap:6px}
+#save{margin-top:12px}
+dialog{background:#191c1f;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;
+  width:min(460px,94vw);max-height:90dvh}
+dialog::backdrop{background:#000a}
+dialog button,select{font-size:16px}
+select{width:100%;background:#191c1f;margin:12px 0}
+#choices{max-height:44dvh;overflow:auto}
+#choices button{display:block;width:100%;text-align:left;padding:9px 6px;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+#choices button:hover{background:var(--line)}
+#choices button[aria-current=true]{color:var(--accent)}
+#choices small,a{display:block}
+a,summary{padding:12px 0}
+summary{cursor:pointer}
 [hidden]{display:none!important}
-@media(max-width:930px){
-body{max-width:660px}header{height:60px}main{display:block;padding-top:14px}
-aside{top:0;background:var(--bg);padding:6px 0;z-index:2}
-.panel{padding:14px 18px}h1{margin:4px 0;font-size:24px}
-#wave{height:54px;margin:6px 0 0}.transport{margin:2px 0;gap:6px}.transport button,#play{width:48px;height:48px}
-#note{margin:8px 0 0}#switches{margin-top:8px}
-nav{gap:0;justify-content:space-between;margin-bottom:12px}
-nav button{font-size:13px}.pair button{width:48px}.pair button:only-child{width:104px}
-.row{gap:5px}.row small{font-size:13px}
-#references{margin:14px 0}.volume{max-width:min(40%,calc(100% - 166px));margin:-44px 0 6px auto;height:40px}
-.transport{justify-content:flex-start}.volume svg{display:none}
-#switches button{padding:0 4px;font-size:13px}
-}
-@media(max-height:680px){aside{position:static}}
+@media(max-width:420px){#switches button{font-size:13px}#switches b{display:block;margin:0}.volume{width:32%}}
 </style>
-<header><b>Aristide</b><span>Listening room</span><!--LAB--></header>
+<header><span>Aristide · Listening room</span><button id="change" aria-haspopup="dialog">Change ▾</button></header>
 <main>
-<aside>
-<div class="panel">
-<div class="between"><span id="context" class="label"></span><small>WAV · Stereo</small></div>
-<h1 id="title"></h1><div id="subtitle"></div>
-<div id="wave"><svg viewBox="0 0 576 110" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" id="seek" aria-label="Seek" step=".01" min="0" value="0"></div>
-<div class="between"><time id="elapsed">0:00</time><time id="length"></time></div>
-<div class="transport">
-<button id="previous" aria-label="Previous recording"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
-<button id="play" aria-label="Play"><svg viewBox="0 0 24 24"></svg></button>
-<button id="next" aria-label="Next recording"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+<h1 id="title"></h1>
+<div id="context"></div>
+<div id="switches" role="group" aria-label="Recording">
+<button id="a"></button><button id="b"></button>
 </div>
-<label class="line volume"><svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5ZM15 8q4 4 0 8M18 4q8 8 0 16"/></svg><input id="volume" type="range" aria-label="Volume" min="0" max="1" step=".01" value=".25"></label>
-<div id="switches"></div>
-<div id="note" role="status"></div>
+<div id="wave"><svg viewBox="0 0 576 110" preserveAspectRatio="none" aria-hidden="true"></svg><input id="seek" type="range" min="0" step=".01" value="0" aria-label="Seek"></div>
+<div class="line between"><time id="elapsed">0:00</time><span id="note" role="status"></span><time id="length"></time></div>
+<div class="line transport">
+<button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+<button id="loop" aria-pressed="false">Loop 4 s</button>
+<label class="line volume">Vol<input id="volume" type="range" aria-label="Volume" min="0" max="1" step=".01" value=".25"></label>
 </div>
-</aside>
-<section>
-<nav aria-label="Recordings"></nav>
-<div id="filter"></div>
-<div class="between"><span class="muted" id="guide"></span><label class="line"><input type="checkbox" id="advance"> <small>Play next</small></label></div>
-<div id="rows"></div>
-<footer id="references"><div class="label">Real organs · External recordings</div>
+<button id="save" hidden></button>
+</main>
+<dialog id="picker" aria-label="Choose a recording">
+<div class="line between"><b>Choose a recording</b><button id="close">Close</button></div>
+<select id="group" aria-label="Collection"></select>
+<div id="choices"></div>
+<!--LAB-->
+<details id="references"><summary>Real organ recordings</summary>
 <a href="https://www.gaillac-cavaillecoll.fr/enregistrements.html" target="_blank" rel="noopener">Saint-Michel, Gaillac ↗</a>
 <a href="https://classical.music.apple.com/fr/album/1572108335" target="_blank" rel="noopener">Sainte-Croix, Bordeaux ↗</a>
-</footer>
-</section>
-</main>
+</details>
+</dialog>
 <script>
 const {clips,library,compare,studies,chapters,music}=/*LIBRARY*/;
 const $=id=>document.getElementById(id);
 const audio=new Audio();
 audio.volume=Number($('volume').value);
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-const tabs=compare.length?['Compare','Stops','Studies','Saved']:['Stops','Saved'];
-if(music.length)tabs.splice(1,0,'Music');
-const params=new URLSearchParams(location.search);
-const selected=music.findIndex(row=>row.key===params.get('piece') &&
-  (params.get('pair')!=='engines'||row.labels[1]==='GrandOrgue'));
-let tab=selected>=0?'Music':tabs[0], organ='', saved=[], index=Math.max(0,selected), queue=[], current, side=0;
 const storageKey='aristide-listening:'+location.pathname+':'+clips[library[0]].url;
-try {saved=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
-function button(text,fn,label=text){
-  const el=document.createElement('button');
-  el.textContent=text; el.ariaLabel=label; el.onclick=fn; return el;
+let saved=[];
+try{saved=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
+const solos=library.map(id=>({title:clips[id].name,ids:[id],labels:[clips[id].organ],solo:true}));
+const groups=new Map();
+function group(name,rows){
+  if(rows.length)groups.set(name,rows);
 }
-function description(title,sub){
-  const el=document.createElement('div');
-  const b=document.createElement('b'),small=document.createElement('small');
-  b.textContent=title;small.textContent=sub;el.append(b,small);return el;
+const tests=music.filter(row=>['bend','burea','pitea'].includes(row.key));
+group('Release tests',tests);
+group('Music',music.filter(row=>!tests.includes(row)));
+group('Compare stops',compare);
+group('Sound tests',studies);
+for(const name of new Set(solos.map(s=>s.labels[0])))group(name+' · Stops',solos.filter(s=>s.labels[0]===name));
+groups.set('Saved',[]);
+for(const name of groups.keys())$('group').add(new Option(name,name));
+$('references').hidden=!compare.length;
+const params=new URLSearchParams(location.search);
+let item=music.find(row=>row.key===params.get('piece') &&
+  (params.get('pair')!=='engines'||row.labels[1]==='GrandOrgue')) || groups.values().next().value[0];
+let side=0,loopStart=null;
+const current=()=>clips[item.ids[side]];
+const sides=[$('a'),$('b')];
+
+function describe(row){
+  const clip=clips[row.ids[0]];
+  if(row.solo)return clip.organ+' · '+clip.manual;
+  if(tests.includes(row))return row.work+' · '+row.title.split(' · ')[0]+' · Aristide';
+  if(row.title==='Solignac')return row.work+' · Solignac · Aristide';
+  if(row.work)return row.work+' · '+(row.labels[1]==='GrandOrgue'?row.title.split(' · ')[1]:'Aristide');
+  if(studies.includes(row))return clip.name+' · '+clip.manual;
+  return row.ids.length===1?'GrandOrgue demo · Solignac':'Aristide · Same phrase';
 }
-const solos=library.map(id=>({title:clips[id].name,ids:[id],labels:[clips[id].organ]}));
-function rows(){
-  if(tab==='Music')return music;
-  if(tab==='Compare')return compare;
-  if(tab==='Studies')return studies;
-  return solos.filter(r=>tab==='Saved'?saved.includes(clips[r.ids[0]].url):!organ||organ===r.labels[0]);
+function heading(row){
+  if(row.key==='bend')return 'Does the pitch bend cause the twang?';
+  if(tests.includes(row))return 'Do softer releases reduce the twang?';
+  if(row.labels[1]==='GrandOrgue')return 'Compare engines';
+  if(row.work)return row.title==='Solignac'?'Compare registrations':'Compare organs';
+  return row.title;
 }
-function active(){
-  document.querySelectorAll('[data-track]').forEach(b=>b.ariaPressed=String(+b.dataset.track===current && (!b.dataset.study||b.dataset.study===queue[index].title)));
-  $('previous').disabled=index===0;
-  $('next').disabled=index===queue.length-1;
+function markSaved(){
+  $('save').hidden=!item.solo;
+  const on=saved.includes(current().url);
+  $('save').textContent=on?'Remove from saved':'Save stop';
 }
+$('save').onclick=()=>{
+  const url=current().url;
+  saved=saved.includes(url)?saved.filter(s=>s!==url):[...saved,url];
+  try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
+  markSaved();
+};
 function browse(){
-  document.querySelector('nav').replaceChildren(...tabs.map(t=>{
-    const b=button(t,()=>{tab=t;browse()});b.ariaPressed=String(t===tab);return b;
-  }));
-  $('filter').replaceChildren();
-  if(tab==='Stops'){
-    const select=document.createElement('select');select.ariaLabel='Organ';
-    select.add(new Option('All organs',''));
-    for(const n of new Set(solos.map(r=>r.labels[0])))select.add(new Option(n,n));
-    select.value=organ;select.onchange=()=>{organ=select.value;browse()};
-    $('filter').append(select);
-  }
-  const list=rows();
-  $('references').hidden=!compare.length;
-  $('guide').textContent=tab==='Music'?'Choose a pair':tab==='Compare'?'A  GrandOrgue demo   ·   B  Solignac':tab==='Studies'?'A  Original   ·   B  Experiment':
-    list.length?list.length+' recordings':'Use the stars in Stops to save favourites.';
-  $('rows').replaceChildren();
-  list.forEach((item,i)=>{
-    const row=document.createElement('div');row.className='row';
-    const c=clips[item.ids[0]];
-    function choose(j){
-      if(current===item.ids[j] && queue[index]===item){queue=list;index=i;active();toggle();return}
-      const time=queue[index]===item||(item.work&&item.work===queue[index].work)?audio.currentTime:0;
-      queue=list;index=i;load(j,time,true);
-    }
-    if(tab==='Stops'||tab==='Saved'){
-      const b=button('',()=>choose(0),'Play '+c.name+' · '+c.organ+' · '+c.manual);
-      b.append(description(c.name,c.organ+' · '+c.manual));b.className='track';b.dataset.track=item.ids[0];
-      const star=button('',()=>{
-        saved=saved.includes(c.url)?saved.filter(x=>x!==c.url):[...saved,c.url];
-        try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
-        if(tab==='Saved')browse();else mark();
-      });
-      function mark(){
-        const on=saved.includes(c.url);
-        star.ariaPressed=String(on);star.ariaLabel=(on?'Remove ':'Save ')+c.name;
-        star.textContent=on?'★':'☆';
+  const rows=$('group').value==='Saved'?solos.filter(s=>saved.includes(clips[s.ids[0]].url)):groups.get($('group').value);
+  $('choices').replaceChildren();
+  if(!rows.length)$('choices').textContent='No saved stops yet.';
+  for(const row of rows){
+    const button=document.createElement('button'),sub=document.createElement('small');
+    button.textContent=row.title;
+    sub.textContent=row.work && !tests.includes(row)?row.labels.join(' · '):describe(row);
+    button.append(sub);
+    button.setAttribute('aria-current',String(row===item));
+    button.onclick=()=>{
+      if(row!==item){
+        const samePiece=row.work && row.work===item.work;
+        if(!samePiece)setLoop(null);
+        item=row;
+        load(0,samePiece?audio.currentTime:0,false);
       }
-      mark();row.append(b,star);
-    }else{
-      const pair=document.createElement('div');pair.className='pair';
-      const sub=tab==='Music'?item.labels.join(' · '):item.ids.length===1?'58 seconds · Six comparisons':tab==='Studies'?c.name:
-        item.title==='Cornet'?'Different key ranges':item.title==='Solo reeds'?'Trompette · Vox Humana':item.title==='Full manual'?'First Manual · Hauptwerk':'19 seconds each';
-      row.append(description(item.title,sub),pair);
-      item.ids.forEach((id,j)=>{
-        const b=button(item.ids.length===1?'Tour':j?'B':'A',()=>choose(j),item.title+' · '+item.labels[j]);
-        b.dataset.track=id;if(tab==='Studies'||tab==='Music')b.dataset.study=item.title;pair.append(b);
-      });
-    }
-    $('rows').append(row);
-  });
-  active();
+      $('picker').close();
+    };
+    $('choices').append(button);
+  }
+  $('choices').scrollTop=0;
 }
+$('change').onclick=()=>{
+  for(const [name,rows] of groups)if(rows.includes(item))$('group').value=name;
+  browse();
+  $('picker').showModal();
+};
+$('group').onchange=browse;
+$('close').onclick=()=>$('picker').close();
+
+function setLoop(start){
+  loopStart=start===null?null:Math.min(start,Math.max(0,current().seconds-4));
+  $('loop').ariaPressed=String(loopStart!==null);
+  $('wave').style.background=loopStart===null?'':`linear-gradient(to right, transparent ${100*loopStart/current().seconds}%, #99e7c71c 0 ${100*(loopStart+4)/current().seconds}%, transparent 0)`;
+  if(loopStart!==null && audio.currentTime>=loopStart+4)audio.currentTime=loopStart;
+  refreshLoop();
+  update();
+}
+$('loop').onclick=()=>setLoop(loopStart===null?audio.currentTime:null);
 function update(){
-  const c=clips[current],t=audio.currentTime;
-  $('elapsed').textContent=fmt(t);$('seek').value=t;
+  const c=current(),t=audio.currentTime;
+  $('elapsed').textContent=fmt(t);
+  $('seek').value=t;
   $('fill').setAttribute('width',576*t/c.seconds);
   if(audio.error)return;
-  const cue=music.includes(queue[index])?(t>=c.seconds-6?'Release':queue[index].player):
+  const cue=loopStart!==null?fmt(loopStart)+' – '+fmt(loopStart+4):
+    item.title==='Solignac'?item.detail[side].split(' · ')[1]:
+    item.work?(t>=c.seconds-6?'Release':item.player):
     c.url==='Tour.wav'?chapters.findLast(x=>x.time<=t)?.label:
     t<2.15?'Single note':t<3.3?'Repeated notes':t<6.7?'Legato':t<12.4?'Chords':'Release';
   if($('note').textContent!==cue)$('note').textContent=cue;
@@ -202,44 +193,53 @@ function transport(){
   $('play').firstChild.innerHTML=audio.paused?'<path d="M7 4 20 12 7 20Z"/>':'<path d="M6 4h3v16H6zM15 4h3v16h-3z"/>';
 }
 function play(){
-  audio.play().catch(e=>{if(e.name!=='AbortError')$('note').textContent='Cannot play this recording. Check the local WAV file.'});
+  audio.play().catch(e=>{if(e.name!=='AbortError')$('note').textContent='Cannot play this recording.'});
 }
-function toggle(){if(audio.paused)play();else audio.pause()}
 function load(j,t=0,start=false){
-  const item=queue[index];side=j;current=item.ids[j];
-  if(t>=clips[current].seconds)t=0;
-  const c=clips[current],tour=c.url==='Tour.wav';
-  audio.pause();audio.src=c.url;audio.currentTime=t;
-  $('title').textContent=item.ids.length===2?item.title:c.name;
-  $('context').textContent=tour?'Quick listen':item.ids.length===2?(j?'B · ':'A · ')+item.labels[j]:c.organ;
-  $('subtitle').textContent=tour?'GrandOrgue demo & Solignac':(item.ids.length===2?c.name+' · ':'')+c.manual;
-  if(music.includes(item)){
-    $('title').textContent=item.work;
-    $('context').textContent=c.url.endsWith('-GO.wav')?'GrandOrgue':'Aristide';
-    $('subtitle').textContent=item.detail[j];
-  }
+  side=j;
+  const c=current();
+  audio.pause();audio.src=c.url;audio.currentTime=t>=c.seconds?0:t;
+  $('title').textContent=heading(item);
+  $('context').textContent=describe(item);
+  $('switches').hidden=item.ids.length!==2;
+  const labels=item.key==='bend'?['Added bend','No added bend']:item.labels;
+  sides.forEach((button,k)=>{
+    const letter=document.createElement('b');
+    letter.textContent=k?'B':'A';
+    button.replaceChildren(letter,labels[k]||'');
+    button.ariaPressed=String(k===side);
+    button.disabled=k===side;
+    button.onclick=()=>{if(k!==side)load(k,audio.currentTime,!audio.paused)};
+  });
   $('length').textContent=fmt(c.seconds);$('seek').max=c.seconds;
   const bars=c.peaks.map((p,i)=>{const h=Math.max(2,p);return '<rect x="'+(i*4)+'" width="2.8" y="'+(55-h/2)+'" height="'+h+'" rx="1.3"/>'}).join('');
   $('wave').firstChild.innerHTML='<defs><g id="bars">'+bars+'</g><clipPath id="progress"><rect id="fill" height="110"/></clipPath></defs><use href="#bars" fill="#69757d"/><use href="#bars" fill="var(--accent)" clip-path="url(#progress)"/>';
-  $('switches').replaceChildren();
-  if(item.ids.length===2)item.labels.forEach((name,k)=>{
-    const b=button((k?'B · ':'A · ')+name,()=>{if(k!==side)load(k,audio.currentTime,!audio.paused);else toggle()});
-    b.dataset.track=item.ids[k];$('switches').append(b);
-  });
-  active();update();transport();if(start)play();
+  markSaved();update();transport();if(start)play();
 }
-function step(n,start){
-  if(!queue[index+n])return;
-  index+=n;load(Math.min(side,queue[index].ids.length-1),0,start);
-}
-$('play').onclick=toggle;
-$('previous').onclick=()=>step(-1,true);
-$('next').onclick=()=>step(1,true);
-$('seek').oninput=()=>{audio.currentTime=+$('seek').value;update()};
+$('play').onclick=()=>audio.paused?play():audio.pause();
+$('seek').oninput=()=>{
+  audio.currentTime=+$('seek').value;
+  if(loopStart!==null)setLoop(audio.currentTime);
+  update();
+};
 $('volume').oninput=()=>audio.volume=+$('volume').value;
-audio.ontimeupdate=update;audio.onplay=audio.onpause=transport;
-audio.onended=()=>{if($('advance').checked)step(1,true)};
-audio.onerror=()=>{$('note').textContent='Audio missing. Keep the WAV files beside this page.'};
-queue=rows();load(0);browse();
+let frame;
+function repeat(){
+  if(audio.paused || loopStart===null)return;
+  if(audio.currentTime>=loopStart+4)audio.currentTime=loopStart;
+  frame=requestAnimationFrame(repeat);
+}
+function refreshLoop(){
+  cancelAnimationFrame(frame);
+  repeat();
+}
+audio.ontimeupdate=()=>{
+  if(loopStart!==null && !audio.paused && audio.currentTime>=loopStart+4)audio.currentTime=loopStart;
+  update();
+};
+audio.onplay=audio.onpause=()=>{transport();refreshLoop()};
+audio.onended=()=>{if(loopStart!==null){audio.currentTime=loopStart;play()}};
+audio.onerror=()=>{$('note').textContent='Cannot load this recording.'};
+load(0);
 </script>
 </html>

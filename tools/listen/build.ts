@@ -96,7 +96,7 @@ performance('542','Bach · Demo organ',fugue,'R. Diodati',['0-Still','Solignac-P
 const model = JSON.stringify({clips,library,compare,studies,chapters,music}).replaceAll('<','\\u003c');
 const hasLab = existsSync(join(root,'Lab/public.json'));
 const html = readFileSync(join(import.meta.dir,'player.html'),'utf8').replace('/*LIBRARY*/',()=>model)
-  .replace('<!--LAB-->',hasLab?'<a href="Lab/index.html" style="margin-left:auto">Blind tests</a>':'');
+  .replace('<!--LAB-->',hasLab?'<a href="Lab/index.html">Blind tests</a>':'');
 const output = join(root,'index.html');
 if (existsSync(output) && !readFileSync(output,'utf8').startsWith('<!doctype html><!-- Aristide listening room -->')) {
   throw Error('Refusing to replace an unrelated index.html');
