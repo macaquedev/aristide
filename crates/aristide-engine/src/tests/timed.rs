@@ -66,3 +66,20 @@ fn a_timer_running_out_during_the_onset_never_sounds() {
     }
     engine.assert_slot_invariants();
 }
+
+#[test]
+fn panic_survives_a_full_queue_and_cancels_delayed_attacks() {
+    let (mut engine, mut handle) = Engine::new(100.0, test_bank());
+    start(&mut handle, 1, 0, 0);
+    assert!(!silent(&render(&mut engine, 10)));
+    start(&mut handle, 2, 100, 0);
+    while handle.send(Command::SetMasterGain { linear: 0.18 }) {}
+    assert!(handle.send(Command::AllNotesOff));
+    assert!(handle.send(Command::AllNotesOff));
+    render(&mut engine, 10);
+    assert!(silent(&render(&mut engine, 150)));
+    assert!(handle.send(Command::AllNotesOff));
+    start(&mut handle, 3, 0, 0);
+    assert!(!silent(&render(&mut engine, 10)));
+    engine.assert_slot_invariants();
+}

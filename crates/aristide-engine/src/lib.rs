@@ -165,7 +165,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(sample_rate: f32, bank: Arc<SampleBank>) -> (Engine, EngineHandle) {
-        let (producer, consumer) = RingBuffer::new(COMMAND_QUEUE_CAPACITY);
+        let (producer, consumer) = RingBuffer::new(COMMAND_QUEUE_CAPACITY + 1);
         let mut engine = Engine {
             sample_rate,
             commands: consumer,
@@ -221,7 +221,9 @@ impl Engine {
     /// everything sits on bus 0 → channels 0/1 (summed to one on mono
     /// outputs), which renders bit-identically to the pre-bus engine.
     pub fn process(&mut self, buffer: &mut [f32], channels: usize) {
-        while let Ok(command) = self.commands.pop() {
+        // Bound work to the commands present at the callback boundary.
+        for _ in 0..self.commands.slots() {
+            let Ok(command) = self.commands.pop() else { break };
             self.apply(command);
         }
         self.release_stopped_voices();

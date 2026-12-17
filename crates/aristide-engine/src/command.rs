@@ -168,6 +168,13 @@ pub struct EngineHandle {
 impl EngineHandle {
     /// Returns `false` if the queue was full and the command dropped.
     pub fn send(&mut self, command: Command) -> bool {
-        self.commands.push(command).is_ok()
+        // Reserve the last slot for Panic. With a single producer a full
+        // ring necessarily ends in Panic, so repeated requests coalesce.
+        // FIFO order preserves starts accepted after the panic.
+        if matches!(command, Command::AllNotesOff) {
+            self.commands.push(command).ok();
+            return true;
+        }
+        self.commands.slots() > 1 && self.commands.push(command).is_ok()
     }
 }
