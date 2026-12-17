@@ -125,3 +125,44 @@ assignments in its normal interface. Developer tools can expose them.
   This checks gross pitch alignment of one partial. It cannot establish
   identical temperament. The pilot comparisons use only the chord and
   release windows because the pilot includes stop changes near the start.
+
+## Optional concert programme
+
+Keep performance files and audio local. The study uses these SCPOP archive
+files with the original demo playlist above. Save the selected MIDI files
+under `reference/Lab/music/` with the short names in the table.
+
+| Input | Archive selection | Player |
+| --- | --- | --- |
+| piece0.mid | [BWV 542, Fuga, SCPOP 2K](https://www.organosandomenicorieti.it/scpop/JSBach.htm) | R. Diodati |
+| piece1.mid | [BWV 565, SCPOP 2K](https://www.organosandomenicorieti.it/scpop/JSBach.htm) | R. Diodati |
+| piece2.mid | [BWV 645](https://www.organosandomenicorieti.it/scpop/JSBach.htm) | R. Diodati |
+| piece3.mid | [Franck Choral III, first version](https://www.organosandomenicorieti.it/scpop/romantic.htm) | R. Diodati |
+| piece5.mid | [Franck Cantabile](https://www.organosandomenicorieti.it/scpop/romantic.htm) | A. Amici |
+| piece6.mid | [Widor Toccata](https://www.organosandomenicorieti.it/scpop/romantic.htm) | W. Shattuck, sequenced |
+
+Install Python's mido package in your analysis environment. Run from the
+repository root with fresh output filenames. The Rust renderer refuses
+to overwrite existing WAVs.
+
+```sh
+python3 -B tools/ab/lab/repertoire.py
+cargo test --release --locked -p aristide-server --lib render_repertoire -- --ignored --nocapture
+```
+
+The script extracts key events and maps channels to the demo manuals.
+It exchanges the two hand keyboards for Wachet auf so the chorale uses
+the reed. It drops Roland setup messages, out-of-range keys, duplicate
+holds and unmatched releases. The tempo map is applied before rounding
+to milliseconds. Velocity is fixed at 100. The Toccata in D minor uses
+its opening, the others use closing passages. No control changes or
+attempt to recreate the original registration. Each excerpt carries
+350 ms of lead-in and six seconds after the last release.
+
+Record each numbered MIDI file, e.g. `0.mid`, to the corresponding
+`0.raw` in that directory with GrandOrgue using the isolated procedure
+above. Use the stop numbers in program.json against the original solo
+playlist. Check channel 1 pedal, 2 first manual and 3 second manual
+in the private session. Capture 600 ms before and after the MIDI file.
+Rebuild report.py and the listening room as above. Omitting the music
+directory keeps the diagnostic-only build available.

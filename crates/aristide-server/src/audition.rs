@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+#[cfg(test)]
+mod repertoire;
 mod room;
 
 #[derive(Default, Debug, Copy, Clone, PartialEq)]
@@ -77,6 +79,26 @@ fn render(
         }
         events.sort_unstable();
     }
+    render_events(
+        console,
+        engine,
+        handle,
+        events
+            .into_iter()
+            .map(|(ms, on, key)| (ms, manual, key, on)),
+        END_MS,
+        study,
+    )
+}
+
+fn render_events(
+    console: &mut Console,
+    engine: &mut Engine,
+    handle: &mut EngineHandle,
+    events: impl IntoIterator<Item = (usize, usize, u16, bool)>,
+    duration_ms: usize,
+    study: Study,
+) -> Result<Vec<f32>> {
     let channels = if study == Study::Room {
         for bus in 0..(room::CHANNELS / 2) as u8 {
             ensure!(
@@ -93,14 +115,14 @@ fn render(
     } else {
         2
     };
-    let mut samples = vec![0.; channels * RATE * END_MS / 1000];
+    let mut samples = vec![0.; channels * RATE * duration_ms / 1000];
     let origin = Instant::now();
     let mut frame = 0;
     let mut send = |cmd| {
         ensure!(handle.send(cmd), "audition command queue full");
         Ok::<_, anyhow::Error>(())
     };
-    for (ms, on, key) in events {
+    for (ms, manual, key, on) in events {
         let next = ms * RATE / 1000;
         for chunk in samples[channels * frame..channels * next].chunks_mut(channels * 256) {
             engine.process(chunk, channels);
@@ -119,7 +141,10 @@ fn render(
             };
             if let Some(value) = target {
                 for (enclosure, position) in console.expression_manual(manual, value) {
-                    send(Command::SetEnclosurePosition { enclosure, position })?;
+                    send(Command::SetEnclosurePosition {
+                        enclosure,
+                        position,
+                    })?;
                 }
             }
         }
