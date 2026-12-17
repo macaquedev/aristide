@@ -1176,6 +1176,7 @@ impl<'a> Builder<'a> {
                         .int("LoopCrossfadeLengthInSrcSampleMs")
                         .unwrap_or(0)
                         .clamp(0, 3000) as u16,
+                    allow_overlapping_release: false,
                     attack_start_frame: 0,
                     cue_point_frame: None,
                     release_end_frame: None,

@@ -968,8 +968,16 @@ impl Sample {
     pub fn canonical_split(&self) -> Option<u64> {
         let head = (crate::stream::HEAD_SECONDS * self.sample_rate_hz as f64) as u64;
         let split = match (self.release_start(), self.sustain_loop) {
-            (Some(tail), _) => tail + head,
-            (None, None) => head,
+            // A release marker can precede the end of a sustain loop.
+            // Leave room for the reader's interpolation taps at every wrap.
+            (Some(tail), Some((_, end))) => {
+                let last = self
+                    .extra_loops
+                    .iter()
+                    .fold(end, |last, &(_, e)| last.max(e));
+                (tail + head).max(last + crate::stream::OVERLAP_FRAMES)
+            }
+            (_, None) => head,
             (None, Some(_)) => return None,
         };
         let split = split.max(crate::stream::OVERLAP_FRAMES);

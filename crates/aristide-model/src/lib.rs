@@ -246,6 +246,10 @@ pub struct AttackSample {
     /// start). Producers use it to skip lead-in silence or noise.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub attack_start_frame: u32,
+    /// GrandOrgue reads the release independently of the sustain loop.
+    /// Legacy instruments keep their original loop-end lower bound.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub allow_overlapping_release: bool,
     /// Frame where this attack's embedded release tail begins (GO
     /// `CuePoint`; `None` = trust the file's own `cue` chunk).
     #[serde(default, skip_serializing_if = "Option::is_none")]

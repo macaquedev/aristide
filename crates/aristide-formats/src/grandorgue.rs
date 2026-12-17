@@ -1025,6 +1025,7 @@ impl Builder<'_> {
             loop_crossfade_ms: section
                 .int_or(&format!("{prefix}LoopCrossfadeLength"), 0)?
                 .clamp(0, 3000) as u16,
+            allow_overlapping_release: true,
             attack_start_frame: section
                 .int_or(&format!("{prefix}AttackStart"), 0)?
                 .max(0) as u32,
@@ -1570,6 +1571,7 @@ Pipe001Release002IsTremulant=Y
         assert_eq!(attacks[0].max_time_since_last_release_ms, None);
         assert_eq!(attacks[0].loop_crossfade_ms, 90);
         assert_eq!(attacks[0].attack_start_frame, 200);
+        assert!(attacks.iter().all(|a| a.allow_overlapping_release));
         assert_eq!(attacks[0].cue_point_frame, Some(50000));
         assert_eq!(attacks[0].release_end_frame, Some(90000));
         assert_eq!(attacks[0].release_crossfade_ms, 120);

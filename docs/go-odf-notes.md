@@ -578,6 +578,9 @@ across all cue points becomes `m_CuePoint` (`m_hasRelease = nbPoints > 0`). This
 fallback release start for both embedded tails and separate release files. A separate
 file can contain an entire key press before its marker. Explicit `CuePoint` values
 (including zero) override the marker. Without either, a separate file starts at zero.
+A marker can occur inside a sustain loop. GrandOrgue passes the attack loop
+and the release start to separate audio sections, so the loop end does not
+constrain the release start. Bureå Huvudverk Principal 8′ 049-C# is an example.
 Sources: `src/core/GOWave.cpp` lines 71-90 (`LoadCueChunk`) and GrandOrgue 25a2934,
 `src/grandorgue/sound/providers/GOSoundProviderWave.cpp` lines 151-154, 299-307, 447-462.
 

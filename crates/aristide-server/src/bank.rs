@@ -1305,9 +1305,8 @@ pub(crate) struct DecodedInfo {
 /// Decode one attack file into an engine [`Sample`].
 ///
 /// Loop points come from the ODF when declared, else from the file's
-/// `smpl` chunk (both use inclusive end frames). The release tail starts
-/// at the file's last cue marker past the loop, else right after it —
-/// GO's own fallback order.
+/// `smpl` chunk (both use inclusive end frames). GrandOrgue's release
+/// marker is independent of the sustain loop's end.
 fn decode(
     path: &std::path::Path,
     attack: &aristide_model::AttackSample,
@@ -1364,24 +1363,18 @@ fn decode(
         }
     }
 
-    let release_start = match sustain_loop {
-        // An explicit ODF CuePoint outranks the file's own cue chunk;
-        // one that lands inside the loop (or past the data) is junk
-        // and falls back to the file's markers.
-        Some((_, loop_end)) => attack
+    let release_start = if let Some((_, loop_end)) = sustain_loop {
+        // Bureå and Piteå have marked releases that start inside a loop.
+        let valid =
+            |&cue: &u64| cue < frames && (attack.allow_overlapping_release || cue >= loop_end);
+        attack
             .cue_point_frame
             .map(u64::from)
-            .filter(|&cue| cue >= loop_end && cue < frames)
-            .unwrap_or_else(|| {
-                file.info
-                    .cue_points
-                    .iter()
-                    .copied()
-                    .filter(|&cue| cue >= loop_end && cue < frames)
-                    .max()
-                    .unwrap_or(loop_end)
-            }),
-        None => frames,
+            .filter(valid)
+            .or_else(|| file.info.cue_points.iter().copied().filter(valid).max())
+            .unwrap_or(loop_end)
+    } else {
+        frames
     };
 
     let mut sample = Sample::new(
@@ -1888,6 +1881,14 @@ mod tests {
         let size = (wav.len() - 8) as u32;
         wav[4..8].copy_from_slice(&size.to_le_bytes());
         std::fs::write(&path, wav).unwrap();
+        // This WAV also has a sustain loop through frame 447. GrandOrgue
+        // must use the same cue for its embedded and separate releases.
+        let mut attack = AttackSample::default();
+        assert_eq!(decode(&path, &attack).unwrap().0.release_start(), Some(448));
+        attack.allow_overlapping_release = true;
+        let sample = decode(&path, &attack).unwrap().0;
+        assert_eq!(sample.sustain_loop(), Some((64, 448)));
+        assert_eq!(sample.release_start(), Some(320));
         assert_eq!(frames(&release), 192);
         release.cue_point_frame = Some(0);
         assert_eq!(frames(&release), 512);
@@ -1895,6 +1896,15 @@ mod tests {
         release.use_wav_release_marker = false;
         assert_eq!(frames(&release), 512);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn overlapping_release_keeps_every_sustain_loop_resident() {
+        let mut sample = Sample::new(vec![0.; 96000], 1, 48000., Some((100, 48000)), 12000)
+            .expect("overlapping tail");
+        sample.add_loop(30000, 60000).unwrap();
+        let split = sample.canonical_split().expect("streamable decay");
+        assert!(split >= 60000 + aristide_engine::stream::OVERLAP_FRAMES);
     }
 
     /// ODF sample boundaries: `AttackStart` moves the playback origin,
