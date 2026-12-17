@@ -116,6 +116,19 @@ resident samples. Use sets that fit. It reads source and sidecar settings
 without opening your desktop session. Keep recordings local unless the
 sample licence permits sharing.
 
+### Open the listening room
+
+Run `bun tools/listen/build.ts Listening` after exporting to `Listening`.
+Open `Listening/index.html` in a browser. Keep it with the WAV files.
+Alternatively append `--serve` and open the printed loopback URL. Use
+`PORT=8744` to choose another port. Playback starts only when requested.
+Stars save favourites in this browser. Use the same address to return to them.
+
+A regular audition folder provides Stops and Saved. The curated local
+collection also has a tour, paired comparisons and listening studies.
+Its recordings and playlists are local and excluded from Git. See the
+[listening room notes](docs/progress/2026-12-17-listening-room.md).
+
 ### Compare one sound change at a time
 
 Repeat an export with a different destination and one optional study.

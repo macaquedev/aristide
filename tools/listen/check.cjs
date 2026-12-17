@@ -1,0 +1,76 @@
+// Run from the repo root after building the local listening collection.
+// Uses the desktop workspace's existing Playwright installation.
+const { chromium } = require('../../desktop/node_modules/playwright');
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+
+(async () => {
+  const browser = await chromium.launch({args:['--mute-audio']});
+  try {
+    const page = await browser.newPage({hasTouch:true});
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on('pageerror', e=>errors.push(e.message));
+    const url = process.argv[2] || pathToFileURL('reference/index.html').href;
+    await page.goto(url);
+    const button = name => page.getByRole('button',{name,exact:true});
+    const started = () => page.waitForFunction(()=>!audio.paused && audio.currentTime>0);
+    await page.waitForFunction(()=>audio.duration === 58);
+    assert(await page.evaluate(()=>audio.paused && audio.volume === 0.25));
+    await button('Play').click();
+    await started();
+    await button('Pause').click();
+    await page.locator('#seek').press('End');
+    await page.waitForFunction(()=>audio.currentTime>57);
+    await button('Next recording').click();
+    await page.waitForFunction(()=>audio.duration === 19 && audio.currentTime>0);
+    await button('Pause').click();
+    await page.locator('#seek').press('Home');
+    await page.locator('#seek').press('PageUp');
+    const t = await page.evaluate(()=>audio.currentTime);
+    assert(t>1);
+    await button('B · Solignac').click();
+    await page.waitForFunction(t=>audio.readyState>=2 && audio.paused && Math.abs(audio.currentTime-t)<0.05,t);
+    await button('Play').click();
+    await button('A · GrandOrgue demo').click();
+    await started();
+    assert(await page.evaluate(()=>audio.currentTime>=1 && clips[current].organ==='GrandOrgue demo'));
+    await button('Previous recording').click();
+    await page.waitForFunction(()=>audio.duration===58);
+    await page.locator('#advance').check();
+    await page.evaluate(()=>audio.currentTime=57.95);
+    await page.waitForFunction(()=>audio.duration===19 && !audio.paused);
+    await page.locator('#advance').uncheck();
+    await page.locator('#volume').press('Home');
+    assert.equal(await page.evaluate(()=>audio.volume),0);
+    await button('Studies').click();
+    for(const row of await page.locator('#rows .row').all()){
+      for(const b of await row.getByRole('button').all()){
+        await b.click();
+        await started();
+        assert.equal(await page.locator('#rows [aria-pressed=true]').count(),1);
+      }
+    }
+    await button('Stops').click();
+    await page.getByLabel('Organ',{exact:true}).selectOption('Solignac');
+    assert.equal(await page.locator('.track').count(),9);
+    await page.locator('.track').first().click();
+    await started();
+    await page.locator('[aria-label^="Save "]').first().click();
+    await page.reload();
+    await page.setViewportSize({width:360,height:760});
+    await button('Saved').tap();
+    assert.equal(await page.locator('.track').count(),1);
+    await page.locator('.track').tap();
+    await started();
+    await page.locator('[aria-label^="Remove "]').tap();
+    assert.equal(await page.locator('.track').count(),0);
+    await button('Compare').tap();
+    await button('Bourdon 8′ · Solignac').tap();
+    await started();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await button('Pause').tap();
+    assert.deepEqual(errors,[]);
+    console.log('Listening controls passed with muted Chromium');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});
