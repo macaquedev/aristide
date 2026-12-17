@@ -92,11 +92,11 @@ const { pathToFileURL } = require('node:url');
       for(const b of await page.locator('#rows button').all()){
         if(await b.getAttribute('aria-pressed')==='true')continue;
         await page.evaluate(()=>audio.currentTime=13);
-        const previous=await page.evaluate(()=>queue[index].key);
+        const previous=await page.evaluate(()=>queue[index].work);
         await b.tap();
         await started();
         assert.equal(await b.getAttribute('aria-pressed'),'true');
-        assert(await page.evaluate(previous=>queue[index].key===previous?
+        assert(await page.evaluate(previous=>queue[index].work===previous?
           audio.currentTime>=13:audio.currentTime<3,previous));
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }

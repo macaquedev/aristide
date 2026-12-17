@@ -156,7 +156,7 @@ function browse(){
     const c=clips[item.ids[0]];
     function choose(j){
       if(current===item.ids[j] && queue[index]===item){queue=list;index=i;active();toggle();return}
-      const time=queue[index]===item||(item.key&&item.key===queue[index].key)?audio.currentTime:0;
+      const time=queue[index]===item||(item.work&&item.work===queue[index].work)?audio.currentTime:0;
       queue=list;index=i;load(j,time,true);
     }
     if(tab==='Stops'||tab==='Saved'){

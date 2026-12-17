@@ -84,6 +84,13 @@ performance('565','Bach · Bureå',bach,'R. Diodati',['Burea-1','Burea-1-GO'],
   ['Aristide','GrandOrgue'],['Bureå · Principal chorus','Bureå · Principal chorus']);
 performance('widor','Widor · Bureå',widor,'W. Shattuck · sequenced',['Burea-6','Burea-6-GO'],
   ['Aristide','GrandOrgue'],['Bureå · Chorus and reeds','Bureå · Chorus and reeds']);
+performance('bend','Bureå · Release pitch',widor,'W. Shattuck · sequenced',['Burea-6','Burea-6-NoBend'],
+  ['Original','No added bend'],['Bureå · Original release pitch effect','Bureå · Recorded pitch changes only']);
+for (const [stem,name] of [['Burea','Bureå'],['Pitea','Piteå']]) {
+  performance(stem.toLowerCase(),name+' · Release level',widor,'W. Shattuck · sequenced',
+    [stem+'-6',stem+'-6-Soft'],['Original','Softer tails'],
+    [name+' · Original release level',name+' · Softer tails on short notes']);
+}
 performance('542','Bach · Demo organ',fugue,'R. Diodati',['0-Still','Solignac-PleinJeu'],
   ['GrandOrgue demo','Solignac'],['GrandOrgue demo · Two manuals + pedal',plein]);
 const model = JSON.stringify({clips,library,compare,studies,chapters,music}).replaceAll('<','\\u003c');
