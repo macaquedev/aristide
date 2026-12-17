@@ -668,3 +668,48 @@ fn stereo_release_splice_serves_both_channels() {
         "matched-phase stereo splice should be near-perfect: L {left:.3}, R {right:.3}"
     );
 }
+
+#[test]
+fn separate_release_uses_its_own_clock_through_the_splice() {
+    for (hz, speed) in [(24000, 1.0), (96000, 1.0), (44100, 1.25)] {
+        let tone = |sr: usize, phase: f64| {
+            (0..sr)
+                .map(|i| (std::f64::consts::TAU * (1000.0 * i as f64 / sr as f64 + phase)).sin() as f32)
+                .collect()
+        };
+        let mut pipe = Sample::new(tone(48000, 0.0), 1, 48000.0, Some((480, 9600)), 9600).unwrap();
+        pipe.align_release(1000.0);
+        let tail = Sample::new(tone(hz, 0.5), 1, hz as f32, None, 0).unwrap();
+        pipe.attach_release(&tail, 1, None, None, 20);
+        let mut bank = SampleBank::default();
+        bank.push(pipe);
+        bank.push(tail);
+        let (mut engine, mut handle) = Engine::new(48000.0, Arc::new(bank));
+        engine.set_release_stagger(0.0);
+        handle.send(Command::StartVoice {
+            handle: 7,
+            sample: 0,
+            rate: speed,
+            gain: 1.0,
+            group: 0,
+            wind_weight: 0.0,
+            brightness: 0.0,
+            voicing_tilt: 1.0,
+            enclosures: [ENCLOSURE_NONE; MAX_VOICE_ENCLOSURES],
+            bus: 0,
+            delay_frames: 0,
+            end_frames: 0,
+            nominal_hz: 0.0,
+        });
+        let held = render(&mut engine, 4800);
+        handle.send(Command::StopVoice { handle: 7 });
+        let splice = render(&mut engine, 960);
+        let tail = render(&mut engine, 4800);
+        let expected = 48.0 / f64::from(speed);
+        for block in [&held, &splice, &tail] {
+            let period = measured_period(block);
+            assert!((period - expected).abs() < 0.1, "{hz} Hz, got {period} frames");
+        }
+        assert!(rms(&splice[800..1120]) > 0.85 * rms(&held), "phase cancellation at {hz}");
+    }
+}

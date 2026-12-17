@@ -89,12 +89,13 @@ The normal path starts with the server's organ configuration. A bare
 
 ## Separate findings and priorities
 
-1. **Correct mixed-rate release playback.** A synthetic 48 kHz pipe at unity
+1. **Mixed-rate release playback (fixed after the audit).** A synthetic 48 kHz pipe at unity
    speed handed off to a 24 kHz release containing 48 frames per cycle.
    After the crossfade the 500 Hz release played at 1,000 Hz. The external
-   cursor inherits the pipe's step in `voice.rs` (`step_phase`). Account for
-   both rates in alignment, interpolation and handoff, and test both rate
-   directions. This bug cannot explain these clips. WavPack headers for all
+   cursor inherited the pipe's step in `voice.rs` (`step_phase`). The fix
+   uses each file's rate in alignment, interpolation and handoff. Engine
+   tests cover both directions, transposition and a separate release
+   streamed from disk when the embedded cue precedes the loop end. This bug cannot explain these clips. WavPack headers for all
    nine rank folders showed 184 files at 44.1 kHz on Bureå, 675 at 48 kHz
    on Bygdsiljum and 707 at 48 kHz on Jukkasjärvi.
 2. **Separate modelling from playback.** Keep author-selected takes,

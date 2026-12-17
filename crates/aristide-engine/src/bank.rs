@@ -394,10 +394,12 @@ impl Sample {
         window: u64,
         period: f64,
     ) -> f64 {
+        let ratio = tail_side.rate_relative_to(self);
+        let tail_window = ((window as f64 * ratio).round() as u64).clamp(1, 8192);
         let turns_of = |channel: u16| {
             let (theta_loop, amplitude_loop) = self.quadrature(channel, loop_start, window, period);
             let (theta_tail, amplitude_tail) =
-                tail_side.quadrature(channel, tail_start, window, period);
+                tail_side.quadrature(channel, tail_start, tail_window, period * ratio);
             let turns = (theta_tail - theta_loop) / core::f64::consts::TAU;
             (turns, amplitude_loop * amplitude_tail)
         };
@@ -786,6 +788,42 @@ impl Sample {
         }
     }
 
+    pub(crate) fn rate_relative_to(&self, source: &Sample) -> f64 {
+        f64::from(self.sample_rate_hz) / f64::from(source.sample_rate_hz)
+    }
+
+    /// Phase buckets are indexed in source frames, but the offsets
+    /// they point to are frames of the incoming recording.
+    fn cross_file_alignment(
+        &self,
+        target: &Sample,
+        start: u64,
+        end: u64,
+        switching: bool,
+    ) -> Option<ReleaseAlignment> {
+        let period = self.measured_period?;
+        let (loop_start, loop_end) = self.sustain_loop?;
+        let frames = period.round().max(4.0) as u64;
+        let window = (frames * 4).clamp(128, 2048);
+        let ratio = target.rate_relative_to(self);
+        let target_period = period * ratio;
+        let target_frames = target_period.round().max(4.0) as u64;
+        if (switching && loop_end - loop_start <= frames + window)
+            || end - start <= target_frames.saturating_add((window as f64 * ratio).round() as u64)
+        {
+            return None;
+        }
+        let base = self.alignment_turns(loop_start, target, start, window, period);
+        let offsets = (0..ALIGNMENT_BUCKETS)
+            .map(|bucket| {
+                let turns = base + bucket as f64 / ALIGNMENT_BUCKETS as f64;
+                let delta = (target_period * turns.rem_euclid(1.0)).round() as u64;
+                (start + delta.min(target_frames - 1)) as u32
+            })
+            .collect();
+        Some(ReleaseAlignment { period, offsets })
+    }
+
     /// Attach a separate recorded release (already pushed to the bank as
     /// `target_index`), selectable when the note was held at most
     /// `max_hold_ms`. Builds the cross-file phase map when this sample's
@@ -799,30 +837,7 @@ impl Sample {
         crossfade_ms: u16,
     ) {
         let level = target.mean_abs(0, 512.min(target.frames()));
-        let alignment = match (self.measured_period, self.sustain_loop) {
-            (Some(period), Some((loop_start, _))) => {
-                let period_frames = period.round().max(4.0) as u64;
-                let window = (period_frames * 4).clamp(128, 2048);
-                if target.frames() > period_frames + window {
-                    // Quadrature phases (harmonic-immune, and stereo-
-                    // joint; see align_release) — cross-file this time,
-                    // which is exactly the case where the two channels
-                    // can disagree: a separate release is its own take.
-                    let base_turns = self.alignment_turns(loop_start, target, 0, window, period);
-                    let offsets = (0..ALIGNMENT_BUCKETS)
-                        .map(|bucket| {
-                            let turns = base_turns + bucket as f64 / ALIGNMENT_BUCKETS as f64;
-                            let delta = (period * turns.rem_euclid(1.0)).round() as u64;
-                            delta.min(period_frames.saturating_sub(1)) as u32
-                        })
-                        .collect();
-                    Some(ReleaseAlignment { period, offsets })
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        };
+        let alignment = self.cross_file_alignment(target, 0, target.frames(), false);
         let option = ReleaseOption {
             sample: target_index,
             max_hold_ms,
@@ -872,34 +887,13 @@ impl Sample {
         if self.switches.iter().any(|option| option.sample == target_index) {
             return;
         }
-        let (Some((loop_start, loop_end)), Some((target_start, target_end))) =
+        let (Some(_), Some((target_start, target_end))) =
             (self.sustain_loop, target.sustain_loop())
         else {
             return;
         };
         let level = target.mean_abs(target_start, 512.min(target_end - target_start));
-        let alignment = match self.measured_period {
-            Some(period) => {
-                let period_frames = period.round().max(4.0) as u64;
-                let window = (period_frames * 4).clamp(128, 2048);
-                let holds = |start: u64, end: u64| end - start > period_frames + window;
-                if holds(loop_start, loop_end) && holds(target_start, target_end) {
-                    let base_turns =
-                        self.alignment_turns(loop_start, target, target_start, window, period);
-                    let offsets = (0..ALIGNMENT_BUCKETS)
-                        .map(|bucket| {
-                            let turns = base_turns + bucket as f64 / ALIGNMENT_BUCKETS as f64;
-                            let delta = (period * turns.rem_euclid(1.0)).round() as u64;
-                            (target_start + delta.min(period_frames.saturating_sub(1))) as u32
-                        })
-                        .collect();
-                    Some(ReleaseAlignment { period, offsets })
-                } else {
-                    None
-                }
-            }
-            None => None,
-        };
+        let alignment = self.cross_file_alignment(target, target_start, target_end, true);
         self.switches.push(SwitchOption {
             sample: target_index,
             alignment,

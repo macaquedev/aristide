@@ -403,3 +403,38 @@ fn bench_streamed_voice_cost() {
         100.0 * (streamed_ns / resident_ns - 1.0)
     );
 }
+
+#[test]
+fn separate_release_streams_the_selected_file_at_its_own_rate() {
+    // The embedded cue precedes loop end. Holding through that cue
+    // must never reserve the embedded stream for a separate release.
+    let build = |streaming: bool| {
+        let mut pipe = Sample::new(vec![0.2; 96000], 1, 48000.0, Some((512, 8192)), 2048).unwrap();
+        let mut tail = Sample::new(vec![-0.2; 48000], 1, 24000.0, None, 0).unwrap();
+        let mut bank = SampleBank::default();
+        if streaming {
+            let path = scratch("separate");
+            let mut sink = FileSink {
+                file: File::create(&path).unwrap(),
+                offset: 0,
+            };
+            assert!(pipe.offload_tail(0, &mut sink).unwrap());
+            assert!(tail.offload_tail(0, &mut sink).unwrap());
+            drop(sink);
+            let mut stores = crate::stream::StreamStores::new();
+            stores.push(File::open(&path).unwrap());
+            let _ = std::fs::remove_file(path);
+            bank.set_stores(Arc::new(stores));
+        }
+        pipe.attach_release(&tail, 1, None, None, 10);
+        bank.push(pipe);
+        bank.push(tail);
+        let (mut engine, mut handle, mut workers) = engine_on(Arc::new(bank), 1);
+        start(&mut handle, 1);
+        render_streaming(&mut engine, &mut workers, 48, 1024, Some(5), &mut handle)
+    };
+    let resident = build(false);
+    let streamed = build(true);
+    assert!(*resident.last().unwrap() < -0.01);
+    assert!(streamed == resident, "separate release changed at the disk boundary");
+}

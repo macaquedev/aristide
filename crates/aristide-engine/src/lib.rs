@@ -1220,29 +1220,30 @@ fn render_sampled_voice(
         // only while Held, and it never leaves the (resident) loop.
         acquire_stream_slot(sampled, current, second, rt);
     }
-    let mut ctx = sampled.block_context(current, second, rate_scale, lite, output_sr);
+    let mut ctx = sampled.block_context(current, second, rate_scale, lite, sinc);
     let scratch = buses[sampled.bus as usize].mix_target(frames);
     for frame in start_frame..frames {
-        if sampled.cursor.sample != current_id {
-            match bank.get(sampled.cursor.sample) {
-                Some(switched) => {
-                    current = switched;
-                    current_id = sampled.cursor.sample;
-                    current_second_id = sampled.second_leg();
-                    second = current_second_id.and_then(|id| bank.get(id));
-                    current_loop_index = sampled.cursor.loop_index;
-                    ctx = sampled
-                        .block_context(current, second, rate_scale, lite, output_sr);
-                }
-                None => return false,
-            }
-        } else if sampled.cursor.loop_index != current_loop_index
+        let changed = sampled.cursor.sample != current_id;
+        if changed {
+            let Some(switched) = bank.get(sampled.cursor.sample) else {
+                return false;
+            };
+            current = switched;
+            current_id = sampled.cursor.sample;
+        }
+        // Resolve the incoming file before its very first read, even
+        // for a staggered release that starts halfway through a block.
+        sampled.fire_pending_release(current, output_sr);
+        if changed || sampled.cursor.loop_index != current_loop_index
             || sampled.second_leg() != current_second_id
         {
             current_loop_index = sampled.cursor.loop_index;
             current_second_id = sampled.second_leg();
             second = current_second_id.and_then(|id| bank.get(id));
-            ctx = sampled.block_context(current, second, rate_scale, lite, output_sr);
+            if let Some(rt) = streams.as_deref_mut() {
+                acquire_stream_slot(sampled, current, second, rt);
+            }
+            ctx = sampled.block_context(current, second, rate_scale, lite, sinc);
         }
         let Some((mut left, mut right)) = sampled.tick(
             current,
@@ -1309,7 +1310,13 @@ fn acquire_stream_slot(
         return;
     };
     if !releasing {
-        // Held: only once the cursor is inside the resident head, so a
+        // The entire sustain loop is resident. Its embedded release
+        // cue may lie inside the loop, and reserving that stream now
+        // would feed the wrong file to a separate release at key-up.
+        if current.sustain_loop().is_some() {
+            return;
+        }
+        // A one-shot needs a slot only inside its resident head, so a
         // held note never holds a slot it does not need.
         let head = stream::HEAD_SECONDS * target.sample_rate_hz() as f64;
         if sampled.cursor.position + head < target.resident_frames() as f64 {

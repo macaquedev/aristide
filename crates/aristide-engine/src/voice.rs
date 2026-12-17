@@ -314,9 +314,8 @@ pub(crate) struct VoiceBlockContext {
     /// only lives for the crossfade, and a loop change would strand
     /// this cached range.
     pub(crate) switch_loop: Option<(u64, u64)>,
-    /// Engine output sample rate; releases need it to convert dB/s
-    /// decay compensation into a per-frame factor.
-    pub(crate) output_sr: f32,
+    pub(crate) tail_ratio: f64,
+    pub(crate) tail_kernel: usize,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -537,7 +536,7 @@ impl SampledVoice {
         second: Option<&Sample>,
         rate_scale: f64,
         lite: bool,
-        output_sr: f32,
+        tables: &SincTables,
     ) -> VoiceBlockContext {
         let current_loop = sample.loop_at(self.cursor.loop_index as usize);
         let switch_loop = match (self.switch.sample, second) {
@@ -547,6 +546,10 @@ impl SampledVoice {
         let streaming = holds_slot(self.stream);
         let (last, resident_limit) = readable(sample, streaming);
         let (tail_last, tail_resident_limit) = readable(second.unwrap_or(sample), streaming);
+        let tail_ratio = match (self.cursor.external_release, second) {
+            (Some(_), Some(tail)) => tail.rate_relative_to(sample),
+            _ => 1.0,
+        };
         VoiceBlockContext {
             lite,
             rate: self.cursor.rate * rate_scale,
@@ -557,7 +560,12 @@ impl SampledVoice {
             current_loop,
             looping: current_loop.is_some(),
             switch_loop,
-            output_sr,
+            tail_ratio,
+            tail_kernel: if tail_ratio == 1.0 {
+                self.cursor.kernel
+            } else {
+                tables.select(self.cursor.rate * tail_ratio)
+            },
         }
     }
 
@@ -612,7 +620,6 @@ impl SampledVoice {
         mut streams: Option<&mut StreamRt>,
     ) -> Option<(f32, f32)> {
         let rate = ctx.rate;
-        self.fire_pending_release(sample, ctx.output_sr);
         if self.ended(ctx) {
             return None;
         }
@@ -652,7 +659,8 @@ impl SampledVoice {
             self.cursor.past_loop = true;
         }
         self.apply_tail_charge(&mut left, &mut right);
-        self.apply_eof_guard(&mut left, &mut right, ctx.last);
+        // A completed splice already moved the cursor into the tail.
+        self.apply_eof_guard(&mut left, &mut right, ctx.tail_last);
         self.decay_tail();
         if advance_position {
             self.advance_cursor(sample, ctx, rate);
@@ -672,7 +680,7 @@ impl SampledVoice {
     /// after which the release splices cleanly out of the recording the
     /// voice actually ended up on.
     #[inline]
-    fn fire_pending_release(&mut self, sample: &Sample, output_sr: f32) {
+    pub(crate) fn fire_pending_release(&mut self, sample: &Sample, output_sr: f32) {
         if self.phase != SamplePhase::Held || self.switch.sample.is_some() {
             return;
         }
@@ -721,6 +729,7 @@ impl SampledVoice {
             sample,
             tables,
             ctx,
+            self.cursor.kernel,
             self.cursor.position,
             ctx.resident_limit,
             seam,
@@ -738,6 +747,7 @@ impl SampledVoice {
         sample: &Sample,
         tables: &SincTables,
         ctx: &VoiceBlockContext,
+        kernel: usize,
         position: f64,
         limit: f64,
         seam: Option<(u64, u64)>,
@@ -747,12 +757,11 @@ impl SampledVoice {
             return if ctx.lite {
                 sample.read(position)
             } else {
-                tables.read(self.cursor.kernel, sample, position, seam)
+                tables.read(kernel, sample, position, seam)
             };
         }
         let slot = self.stream;
         let channels = sample.channels() as usize;
-        let kernel = self.cursor.kernel;
         let taps = tables.taps(kernel);
         let first_tap = position.floor() as i64 - tables.left_taps(kernel) as i64;
         if let Some(rt) = streams
@@ -805,6 +814,7 @@ impl SampledVoice {
                     tail_sample,
                     tables,
                     ctx,
+                    ctx.tail_kernel,
                     position,
                     ctx.tail_resident_limit,
                     None,
@@ -822,7 +832,7 @@ impl SampledVoice {
                 } else {
                     crossfade_step
                 };
-                self.cursor.release_position += rate;
+                self.cursor.release_position += rate * ctx.tail_ratio;
                 if self.release.fade >= 1.0 {
                     // Hand the (already advanced) tail cursor over and
                     // fold the level match into the voice gain. If the
@@ -831,6 +841,9 @@ impl SampledVoice {
                     self.gain *= self.release.tail_gain;
                     self.release.tail_gain = 1.0;
                     if let Some(external_id) = self.cursor.external_release.take() {
+                        self.cursor.rate *= ctx.tail_ratio;
+                        self.cursor.rate_target *= ctx.tail_ratio;
+                        self.cursor.kernel = ctx.tail_kernel;
                         self.cursor.sample = external_id;
                         self.cursor.loop_index = 0;
                     }
