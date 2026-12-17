@@ -43,6 +43,21 @@ MIDI/audio routing. Free forever, GPLv3.
 off-limits — no decryption, ever. We read only the open GrandOrgue format and
 unencrypted HW v1/v2-era packages, and we say so clearly in user-facing docs.
 
+**Sound on first load (2026-12-17).** Preserve each sample set's own tuning,
+voicing, attacks, releases and recorded acoustic, including playback instructions
+from its author. Prevent artifacts introduced by playback. Give players
+reversible edits in the app so they can change the sound and return to the
+source without disturbing unrelated settings. Check changes across different
+organs, including instruments held back during development.
+
+Aristide adds no simulated pressure sag or per-pipe wind fluctuations when
+the organ file omits `[wind]`. This also applies to previously saved files
+without that section. An explicit `[wind]` table retains the historical
+defaults for omitted fields. To recreate the previous implicit sound, use
+`sag_cents = 3.0` and `flow_noise_percent = 2.0` in that table. Set both to
+zero for steady wind. Tremulants still work independently. The desktop
+wind editor remains to be built.
+
 **Recording pitch contract (2026-09-06, user-requested rebuild):** recording pitch,
 intended pipe pitch and authored playback transposition are separate control-side
 facts. Source adapters choose explicit authored-speed or declared-destination

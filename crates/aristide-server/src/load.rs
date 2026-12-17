@@ -1991,6 +1991,23 @@ fn reference_key(spec: &aristide_formats::sidecar::KeySpec, inherited: Option<u8
 mod tests {
     use super::*;
 
+    #[test]
+    fn simulated_wind_requires_an_explicit_table() {
+        let plain = toml::from_str::<aristide_formats::sidecar::Sidecar>("").unwrap();
+        let wind = configure_wind(&plain).unwrap();
+        assert_eq!((wind.sag_depth, wind.flow_noise), (0.0, 0.0));
+
+        // Older partial tables rely on the original defaults for omitted fields.
+        let saved = toml::from_str("[wind]\nsag_cents = 6.0").unwrap();
+        let wind = configure_wind(&saved).unwrap();
+        assert!(wind.sag_depth > 0.0);
+        assert_eq!(wind.flow_noise, 0.02);
+        let saved = toml::from_str("[wind]\nflow_noise_percent = 0.0").unwrap();
+        let quiet = configure_wind(&saved).unwrap();
+        assert!(quiet.sag_depth > 0.0 && quiet.sag_depth < wind.sag_depth);
+        assert_eq!(quiet.flow_noise, 0.0);
+    }
+
     /// A blank organ — the file `/api/organ/new` writes — must come out
     /// of the same pipeline as a real set: an empty console, no samples,
     /// nothing to trip over downstream.
@@ -2001,6 +2018,8 @@ mod tests {
         let path = crate::config::create_blank_organ(&dir, "Blank Chapel").expect("creates");
         let prepared = prepare(&[path], &[], 48_000.0, &|_| {}).expect("blank organ prepares");
         assert_eq!(prepared.console.organ_name(), "Blank Chapel");
+        let wind = prepared.wind.unwrap();
+        assert_eq!((wind.sag_depth, wind.flow_noise), (0.0, 0.0));
         assert!(prepared.console.stop_states().is_empty());
         assert!(prepared.bank().is_empty());
         assert!(

@@ -329,6 +329,11 @@ pub(super) fn export(
                     // Less damping and a smaller wind supply for the same
                     // demand. Keep the source pitch and voicing exponents.
                     let mut w = set.wind.unwrap_or_default();
+                    // This explicit study needs a moving wind supply even
+                    // when the instrument normally plays with steady wind.
+                    if w.sag_depth == 0.0 {
+                        w.sag_depth = aristide_engine::wind::WindParams::default().sag_depth;
+                    }
                     w.reference_demand *= 0.6;
                     w.damping = 0.4;
                     w.attack_ms = 70.;

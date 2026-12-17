@@ -1294,10 +1294,12 @@ fn default_damping() -> f64 {
 impl Default for Wind {
     fn default() -> Self {
         Wind {
-            sag_cents: default_sag_cents(),
+            // No [wind] table means playback as supplied. Within an explicit
+            // table, keep the historical serde defaults for omitted fields.
+            sag_cents: 0.0,
             bounce_hz: default_bounce_hz(),
             damping: default_damping(),
-            flow_noise_percent: default_flow_noise_percent(),
+            flow_noise_percent: 0.0,
         }
     }
 }
