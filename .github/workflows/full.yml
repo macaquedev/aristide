@@ -1,0 +1,72 @@
+name: Full regression tests
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [rust, browser, live]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install audio libraries and verify the GrandOrgue demo
+        if: matrix.suite != 'browser'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libwavpack-dev
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/GrandOrgue/grandorgue/a83c25efb24a3bf8ee6a3df65addac03908b9860/packages/demo-4232D4C616E4B99145537F02B34D342D4E3E3808.orgue -o demo.orgue
+          echo '4a40a4d15537125c6d804d26138eadb21f129248cf199c3a2628e713a001cec1  demo.orgue' | sha256sum -c -
+          unzip -q demo.orgue -d testsets/grandorgue-demo
+          test -s testsets/grandorgue-demo/demo.organ
+
+      - name: Test model, loaders, audio engine and server
+        if: matrix.suite == 'rust'
+        # Keep correctness assertions, including the stress renders. Measure
+        # wall-clock release deadlines separately on the performance machine.
+        env:
+          CARGO_PROFILE_TEST_OPT_LEVEL: "2"
+        run: cargo test --locked --lib -- --skip solignac
+
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.suite != 'rust'
+        with:
+          bun-version: '1.3.11'
+      - name: Install desktop dependencies and Chromium
+        if: matrix.suite != 'rust'
+        working-directory: desktop
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+
+      - name: Build frontend and test browser interactions
+        if: matrix.suite == 'browser'
+        working-directory: desktop
+        run: |
+          bun run build
+          bun run test --grep-invert 'live.spec.ts' --workers=2 --trace=retain-on-failure
+
+      - name: Exercise the UI against the Rust server
+        if: matrix.suite == 'live'
+        run: tools/e2e/live.sh
+
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.suite != 'rust'
+        with:
+          name: ${{ matrix.suite }}-diagnostics
+          path: desktop/test-results/
+          retention-days: 7

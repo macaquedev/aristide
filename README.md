@@ -127,7 +127,30 @@ quick jobs. Documentation changes alone trigger neither job.
   CI also runs `bun run build`. Install Chromium once with
   `bunx playwright install chromium` from `desktop/`.
 
-### Broader local checks
+### Broader checks
+
+[Full regression tests](https://github.com/macaquedev/aristide/actions/workflows/full.yml)
+run on version tags beginning with `v` or via **Run workflow**. Jobs cover
+the four Rust libraries with the GrandOrgue demo, the frontend build and
+browser suite including design studies, and Chromium driving the Rust server.
+Failed browser runs retain traces for seven days. The large Solignac fixture,
+native Tauri window, physical MIDI and listening checks stay local.
+
+On Linux, `tools/e2e/live.sh` runs the live suite with a temporary copy of
+the GrandOrgue demo, isolated settings and silent ALSA output. It checks
+engine state through the API, including held notes and Panic. Install desktop
+dependencies and Chromium first. The regular browser command skips these tests.
+
+The Rust test profile checks the audio produced by stress tests. To measure
+release performance on an idle machine, run the timing tests serially.
+
+```sh
+cargo test --release --locked -p aristide-server --lib -- --test-threads=1 --nocapture \
+  mass_release_stays_under_block_budget full_organ_coupled_tutti_is_realtime \
+  spam_stress_output_is_clean_and_realtime
+```
+
+### Local workspace checks
 
 ```sh
 cargo test --workspace

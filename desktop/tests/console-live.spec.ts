@@ -53,3 +53,37 @@ test('each manual of the organ is played from the keyboard pressed for it', asyn
   expect((await state(page)).manuals[first.idx].held).toContain(60);
   await page.request.post(`/api/note?manual=${first.idx}&key=60&on=0`);
 });
+
+test('Panic clears a held chord across manuals from another panel and playing resumes', async ({ page }) => {
+  await page.goto('/');
+  const organ = await state(page);
+  const [first, second] = organ.manuals.filter((m: { pedal: boolean }) => !m.pedal);
+  const held = async () => (await state(page)).manuals.flatMap((m: { held: number[] }) => m.held).sort();
+  const press = async (manual: number, key: number, on: number) => {
+    const response = await page.request.post(`/api/note?manual=${manual}&key=${key}&on=${on}`);
+    expect(response.ok()).toBeTruthy();
+  };
+  const stops = [first, second].map(manual => organ.stops.find((s: { midx: number }) => s.midx === manual.idx));
+  for (const stop of stops) {
+    await page.request.post(`/api/stop?id=${stop.id}&on=1`);
+  }
+  try {
+    await press(first.idx, 60, 1);
+    await press(first.idx, 64, 1);
+    await press(second.idx, 60, 1);
+    await page.getByRole('button', { name: 'Tuning', exact: true }).click();
+    await expect(page.getByRole('navigation', { name: 'Tuning scopes' })).toBeVisible();
+    expect(await held()).toEqual([60, 60, 64]);
+    await page.getByRole('button', { name: 'Panic', exact: true }).click();
+    await expect.poll(held).toEqual([]);
+    await press(first.idx, 60, 1);
+    expect(await held()).toEqual([60]);
+    await press(first.idx, 60, 0);
+    expect(await held()).toEqual([]);
+  } finally {
+    await page.request.post('/api/panic');
+    for (const stop of stops) {
+      if (!stop.on) await page.request.post(`/api/stop?id=${stop.id}&on=0`);
+    }
+  }
+});
