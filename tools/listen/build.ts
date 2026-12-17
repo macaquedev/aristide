@@ -62,7 +62,9 @@ if (curated) {
   });
 }
 const model = JSON.stringify({clips,library,compare,studies,chapters}).replaceAll('<','\\u003c');
-const html = readFileSync(join(import.meta.dir,'player.html'),'utf8').replace('/*LIBRARY*/',()=>model);
+const hasLab = existsSync(join(root,'Lab/public.json'));
+const html = readFileSync(join(import.meta.dir,'player.html'),'utf8').replace('/*LIBRARY*/',()=>model)
+  .replace('<!--LAB-->',hasLab?'<a href="Lab/index.html" style="margin-left:auto">Blind tests</a>':'');
 const output = join(root,'index.html');
 if (existsSync(output) && !readFileSync(output,'utf8').startsWith('<!doctype html><!-- Aristide listening room -->')) {
   throw Error('Refusing to replace an unrelated index.html');
@@ -71,6 +73,12 @@ await Bun.write(output,html);
 console.log(output);
 if (process.argv.includes('--serve')) {
   const paths = new Map([...tracks.keys()].map(p=>['/'+p,join(root,p)]));
+  if (hasLab) {
+    for (const path of JSON.parse(readFileSync(join(root,'Lab/public.json'),'utf8'))) {
+      if (!/^(index\.html|scores\.zip|[a-z-]+\.csv|[a-z]+\/[^/\\]+\.wav)$/.test(path)) throw Error(path);
+      paths.set('/Lab/'+path,join(root,'Lab',path));
+    }
+  }
   const server = Bun.serve({
     hostname:'127.0.0.1',port: Number(process.env.PORT || 8743),
     fetch(request) {
@@ -79,6 +87,7 @@ if (process.argv.includes('--serve')) {
       const file=paths.get(path);
       if (!file) return new Response('Not found',{status:404});
       const wav=Bun.file(file);
+      if (!path.endsWith('.wav')) return new Response(wav);
       const range=request.headers.get('range')?.match(/^bytes=(\d+)-(\d*)$/);
       const headers = {'Accept-Ranges':'bytes','Content-Type':'audio/wav'};
       if (!range) return new Response(wav,{headers});

@@ -151,6 +151,11 @@ Repeat an export with a different destination and one optional study.
 These are offline experiments. The original takes are the starting point
 for choosing stops. Use lossless WAV for close comparisons.
 
+The optional [blind listening study](tools/ab/lab/README.md) compares
+GrandOrgue recordings and Aristide variants at matched loudness. It includes
+MIDI scores, release graphs, reader probes and a browser-local results log.
+It runs separately from the desktop build and normal test suite.
+
 ## Headless control
 
 The JSON API binds to `127.0.0.1:9669` by default. `/` returns 404; no web

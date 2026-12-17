@@ -4,6 +4,7 @@ Newest first. One entry per work session; keep entries factual and short.
 Milestones refer to DESIGN.md. Older UI entries are historical; the current
 implementation scope is described by the newest notes.
 
+- [2026-12-17 — blind listening and reader measurements](progress/2026-12-17-blind-listening.md)
 - [2026-12-17 — standalone browser listening room](progress/2026-12-17-listening-room.md)
 - [2026-12-17 — offline auditions and real-organ references](progress/2026-12-17-listening.md)
 - [2026-12-17 — audio fidelity, overload and listening audit](progress/2026-12-17-audio-audit.md)

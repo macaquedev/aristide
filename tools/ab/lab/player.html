@@ -1,0 +1,321 @@
+<!doctype html><!-- Aristide listening lab -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind listening · Aristide</title>
+<style>
+:root{color-scheme:dark;--ink:#eceef0;--sub:#acb2b9;--line:#393d42;--on:#9be6c7;--panel:#1a1d21;accent-color:var(--on)}
+*{box-sizing:border-box}
+body{background:#111316;color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:960px;padding:0 24px 48px;margin:auto}
+a{color:var(--on);text-underline-offset:4px}
+nav,.row,.spread,.transport{display:flex;align-items:center;gap:12px}
+nav,.spread{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);margin-bottom:16px;height:68px}
+nav button{border-radius:0;border:none;color:var(--sub);background:none}
+nav button[aria-pressed=true]{background:none;color:var(--on);box-shadow:inset 0 -3px var(--on)}
+h1,h2,b,button,strong,th{font-weight:600}
+h1,.sources button{font-size:28px;letter-spacing:-.02em;line-height:1.2}
+h1,h2,p{margin:8px 0 14px}
+h2{font-size:16px}
+p,small,label,summary,td{color:var(--sub)}
+small,th,td{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,textarea{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:10px 16px;min-height:50px}
+button,select,summary,input{cursor:pointer}
+button:hover:enabled,select:hover{border-color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],.primary:enabled{background:var(--on);color:#10241d;border-color:var(--on)}
+select,textarea{width:100%;color:var(--ink);margin-top:4px}
+.row>*{flex:1;min-width:0}
+.sources button{min-height:88px}
+.sources{margin-top:20px}
+.transport{margin-top:14px}
+.transport input{flex:1;min-width:0;height:36px}
+.transport button{min-width:98px}
+.transport output{font-variant-numeric:tabular-nums}
+#volume{max-width:112px}
+.cues button{border:none;background:none;color:var(--on);padding:4px}
+.cues button:hover{text-decoration:underline}
+.card{padding:20px;background:var(--panel);border-radius:8px;margin:14px 0}
+.card button:not([aria-pressed=true]):not(.primary){background:#131518}
+.answers{display:grid;grid-template-columns:1fr 1.3fr;gap:24px}
+.answers button{padding:6px}canvas{width:100%;height:190px;display:block;margin-top:10px}#detail{white-space:pre-wrap}
+.actions{margin-top:14px}
+[hidden]{display:none!important}
+summary{padding:12px 0}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td button{min-height:44px;padding:6px 10px;color:var(--on)}
+.scroll{overflow:auto}
+.links{display:flex;gap:16px;flex-wrap:wrap}
+#report h2{margin-top:28px}
+#verdict{color:var(--on)}
+@media(max-width:640px){
+body{padding:0 14px 40px}
+nav,.row,.transport{gap:6px}
+nav{height:64px;margin-bottom:14px}
+nav button,button,select{padding:6px 10px}
+nav a,.cues button,select{font-size:14px}
+.sources button{min-height:66px;font-size:16px;font-weight:600}
+.answers{grid-template-columns:1fr;gap:6px}
+.card{padding:12px}
+.pickers{display:grid;grid-template-columns:1fr}
+.transport{flex-wrap:wrap}
+.transport label{margin-left:auto}
+#seek{flex-basis:42%}
+#volume{max-width:84px}
+.spread{flex-wrap:wrap;gap:8px}
+}
+</style>
+<nav><a href="../index.html">Listening room</a><div class="row">
+<button data-page="listen">Listen</button><button data-page="report">Report</button><button data-page="results">Results</button>
+</div></nav>
+<main id="listen">
+<div class="spread"><h1>Blind listening</h1><small id="count"></small></div>
+<div class="row pickers">
+<label>Comparison<select id="study"></select></label>
+<label>Registration<select id="track"></select></label>
+</div>
+<p id="hint"></p>
+<div class="row sources" aria-label="Play or switch version">
+<button data-source="A">Play A</button><button data-source="B">Play B</button><button data-source="X">Play X</button>
+</div>
+<div class="transport">
+<button id="pause" disabled>Pause</button>
+<input type="range" aria-label="Position" id="seek" min="0" max="19" step=".01" value="0">
+<output id="clock">0:00 / 0:19</output>
+<label for="volume">Volume</label><input id="volume" type="range" min="0" max="1" step=".01" value=".2">
+</div>
+<div class="row cues"><button data-at="0">Opening</button><button data-at="2.05">Repeats</button><button data-at="3.2">Line</button><button data-at="6.6">Chords</button><button data-at="12">Release</button></div>
+<div class="card" id="ballot">
+<div class="answers"><div><h2>Which recording is X?</h2><div class="row"><button data-guess="A">A</button><button data-guess="B">B</button><button data-guess="?">Unsure</button></div></div>
+<div><h2>Which do you prefer?</h2><div class="row"><button data-prefer="A">A</button><button data-prefer="B">B</button><button data-prefer="=">Neither</button></div></div></div>
+<div class="spread actions"><small id="prompt" aria-live="polite"></small><button class="primary" disabled id="reveal">Reveal &amp; log</button></div>
+</div>
+<div class="card" id="answer" hidden><h2 id="verdict" aria-live="polite"></h2><div id="detail"></div>
+<canvas id="plot" aria-label="A and B levels relative to the last held second"></canvas>
+<small>Solid A · Dashed B · 50 ms levels relative to each held chord. Zero marks key-up.</small></div>
+<div class="spread"><button id="again">Reshuffle</button><small id="position"></small><button id="next">Next registration</button></div>
+</main>
+<main id="report" hidden>
+<h1>What changed?</h1>
+<p id="summary"></p>
+<div class="card"><b>Start with the room.</b> Hear the last chord on the <a href="index.html?study=room&amp;track=9">Flûte harmonique</a>. Then try the same voicing change on <a href="index.html?study=voicing&amp;track=24">Solignac’s Bourdon</a> and the <a href="index.html?study=voicing&amp;track=13">Plein jeu</a>. Save the <a href="index.html?study=pitch&amp;track=22">Clairon pitch filter</a> for a hard test.</div>
+<label>Explore measurements<select id="explore"></select></label>
+<p id="definition"></p>
+<div class="scroll"><table><thead><tr><th>Open blind test</th><th>Treble Δ dB</th><th>Side / mid Δ dB</th><th>Release Δ dB</th><th>Decay Δ ms</th></tr></thead><tbody id="changes"></tbody></table></div>
+<details open><summary>How to read the measurements</summary>
+<p>Changes are relative to the comparison baseline. Treble compares 2–8 kHz energy with 100 Hz–2 kHz. Side / mid compares the stereo difference with the sum. Both use the chord section. Release compares the first second after key-up with the last held second. Decay ends at the last 50 ms block within 20 dB of that held level. It includes the recorded room and pipe release. It is not RT60.</p>
+<p>Both versions play at the lower integrated loudness of the pair using FFmpeg EBU R128 measurements. A single gain per recording preserves dynamics. Switching can briefly interrupt playback. Each trial independently randomises A/B and X. Scores are for personal exploration.</p></details>
+<h2>How much varies between performances?</h2>
+<p>Median absolute differences across 23 registrations. The first column compares GrandOrgue with Aristide on steady wind. The second compares two separate GrandOrgue performances. Only the chord section and its release enter this table. The first pass had stop noise at the opening, so it never plays in the blind tests.</p>
+<div class="scroll"><table><thead><tr><th>Measurement</th><th>Across engines</th><th>GrandOrgue twice</th></tr></thead><tbody id="variability"></tbody></table></div>
+<p>When both columns are similar, be cautious about attributing the difference to the engine. This is one repeat with live MIDI timing. See controls.csv for each registration and a check of one sustained partial per take.</p>
+<h2>Which reader preserves the signal?</h2>
+<p>One channel per source file, including short, medium and long releases. Median error in dB against a long offline filter. More negative means closer. At 1× the source itself is the reference. −160 dB is the reporting floor.</p>
+<div class="scroll"><table><thead><tr><th>Speed</th><th>Aristide</th><th>GO polyphase</th><th>GO linear</th><th>Aristide closer than polyphase</th></tr></thead><tbody id="reader"></tbody></table></div>
+<p>These probes bypass the rest of each engine. A filter can remove unwanted aliases and still lose some wanted high frequencies. Near 1×, inspect the 20 kHz rows in tones.csv. At 2×, try the 16 kHz input, which should vanish above the output bandwidth. Extreme ratios stress the readers. They are unusual in ordinary registrations.</p>
+<h2>What we can compare</h2>
+<p>GrandOrgue 3.17.2 and Aristide use the same demo recordings, keys, registration and nominal 48 kHz rate. GrandOrgue ran in real time through a private virtual sink with 16-bit output. Aristide rendered offline with steady wind. One timing offset per take aligns the phrases. MIDI jitter, tuning defaults, release behaviour and output precision can still differ. The engine comparison includes all of these.</p>
+<p>Solignac uses the <a href="https://hauptwerk-augustine.info/Solgnac_sample.php">original AVO definition</a> played by Aristide. No Hauptwerk engine was available. The <a href="scores.zip" download>32 MIDI files and registration sheet</a> let you repeat the score elsewhere. For musical context, try <a href="https://contrebombarde.com/concerthall/music/41369">Solignac in Hauptwerk</a> or the real organs in the <a href="../index.html">listening room</a>. These performances use different conditions.</p>
+<h2>Download the evidence</h2><div class="links" id="files"></div>
+</main>
+<main id="results" hidden><div class="spread"><h1>Your results</h1><button id="save">Export JSON</button></div>
+<p id="local"></p><div id="tally"></div><div class="scroll"><table><thead><tr><th>Registration</th><th>Comparison</th><th>Picked</th><th>X was</th><th>Preferred</th></tr></thead><tbody id="history"></tbody></table></div></main>
+<script>
+const {takes,readers,files,controls}=/*DATA*/;
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const studies={
+ go:['Aristide vs GrandOrgue','GrandOrgue','Try the short releases, then compare the last chord.'],
+ room:['Room','Nave','Four stereo groups in a virtual nave. Listen as the final chord dies away.'],
+ voicing:['Voicing','Softer treble','Each pipe’s high shelf drops by 3 dB. Listen for the edge of the upper pipes.'],
+ expression:['Swell','Moving shutters','Existing swell boxes move through the phrase. Unchanged takes are omitted.'],
+ action:['Key action','Shared key timing','Ranks share a key delay with less release scatter. Listen to the repeated notes.'],
+ wind:['Wind demand','Smaller supply','Less reserve and more wind variation. Listen for movement under the chords.'],
+ still:['Steady wind','Steady supply','Pressure sag and flow noise are off in one take. Compare the sustained notes.'],
+ pitch:['Pitch filter','Fine filter','Finer filter steps near unison. Try a bright stop. Unsure is a valid answer.']
+};
+const baseline=s=>s==='go'?'still':'original';
+const baseName=s=>s==='go'?'Aristide · steady wind':'Aristide · original';
+const eligible=s=>Object.keys(takes).filter(i=>takes[i][s]&&!takes[i][s].same);
+const study=$('#study'), track=$('#track'), explore=$('#explore');
+for(const [id,[name]] of Object.entries(studies)){
+ for(const menu of [study,explore]) menu.add(new Option(name,id));
+}
+function show(page){
+ all('main').forEach(el=>el.hidden=el.id!==page);
+ all('[data-page]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.page===page));
+ if(page==='report'){explore.value=study.value;report()}
+ window.scrollTo(0,0);draw();
+}
+all('[data-page]').forEach(el=>el.onclick=()=>show(el.dataset.page));
+function select(id){
+ const ids=eligible(study.value);
+ track.replaceChildren(...ids.map(i=>new Option(takes[i].label,i)));
+ if(ids.includes(id))track.value=id;
+ start();
+}
+study.onchange=()=>select(track.value);
+track.onchange=()=>start();
+$('#again').onclick=()=>start();
+$('#next').onclick=()=>{track.selectedIndex=(track.selectedIndex+1)%track.length;start()};
+const coin=()=>crypto.getRandomValues(new Uint8Array(1))[0]%2;
+const seek=$('#seek'), volume=$('#volume'), pause=$('#pause');
+let players={},names,active,heard,guess,prefer,x,revealed;
+function start(){
+ for(const p of Object.values(players)){p.pause();p.removeAttribute('src');p.load()}
+ const s=study.value,t=takes[track.value],pair=[baseline(s),s];
+ if(coin())pair.reverse();
+ x=coin()?'A':'B';
+ names=Object.fromEntries(['A','B'].map((k,i)=>[k,pair[i]===s?studies[s][1]:baseName(s)]));
+ const level=Math.min(...pair.map(k=>t[k].lufs));
+ active=guess=prefer='';heard=new Set();revealed=false;players={};
+ for(const k of ['A','B','X']){
+  const v=t[pair[(k==='X'?x:k)==='A'?0:1]];
+  const p=new Audio();
+  players[k]=p;p.preload='auto';p.gain=10**((level-v.lufs)/20);
+  p.src=v.url.split('/').map(encodeURIComponent).join('/');
+  p.onplaying=()=>{if(current()===p){heard.add(k);state()}};
+  p.onended=()=>{if(current()===p){jump(0);state()}};
+  p.ontimeupdate=()=>{if(current()===p&&!p.paused)clock(p.currentTime)};
+ }
+ volume.oninput();
+ clock(0);
+ $('#answer').hidden=true;$('#ballot').hidden=false;
+ $('#hint').textContent=studies[s][2];
+ $('#position').textContent=(track.selectedIndex+1)+' of '+track.length;
+ $('#count').textContent=t.organ+' · Level matched';
+ state();
+}
+const current=()=>players[active];
+volume.oninput=()=>Object.values(players).forEach(p=>p.volume=p.gain*Number(volume.value));
+function clock(t){seek.value=t;$('#clock').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:19'}
+function jump(t){if(current())current().currentTime=t;clock(t)}
+seek.oninput=()=>jump(Number(seek.value));
+all('[data-at]').forEach(el=>el.onclick=()=>jump(Number(el.dataset.at)));
+function play(k){
+ const t=current()?.currentTime??Number(seek.value);
+ current()?.pause();active=k;
+ const p=current();p.currentTime=t>=19?0:t;
+ p.play().catch(e=>{if(current()===p&&e.name!=='AbortError'){state();alert('The recording could not play. Reopen the listening room and try again.')}});
+ state();
+}
+all('[data-source]').forEach(el=>el.onclick=()=>{
+ const k=el.dataset.source;
+ if(active===k&&!current().paused){current().pause();state()}else play(k);
+});
+pause.onclick=()=>{if(current().paused)play(active);else{current().pause();state()}};
+all('[data-guess]').forEach(el=>el.onclick=()=>{guess=el.dataset.guess;state()});
+all('[data-prefer]').forEach(el=>el.onclick=()=>{prefer=el.dataset.prefer;state()});
+function state(){
+ const running=active&&!current().paused;
+ pause.disabled=!active;pause.textContent=running||!active?'Pause':'Resume';
+ for(const el of all('[data-source]')){
+  const k=el.dataset.source;
+  el.setAttribute('aria-pressed',k===active);
+  el.textContent=(running?(active===k?'Pause ':'Switch '):'Play ')+k;
+ }
+ for(const key of ['guess','prefer'])for(const el of all('[data-'+key+']'))
+  el.setAttribute('aria-pressed',el.dataset[key]===(key==='guess'?guess:prefer));
+ const missing=['A','B','X'].filter(k=>!heard.has(k));
+ $('#prompt').textContent=missing.length?'Listen to '+missing.join(', ')+'. X is a copy of A or B.':
+  !guess||!prefer?'Choose both answers.':'Ready to reveal.';
+ $('#reveal').disabled=!!missing.length||!guess||!prefer||revealed;
+}
+function draw(){
+ if($('#answer').hidden||$('#listen').hidden)return;
+ const c=$('#plot'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
+ c.width=w*d;c.height=h*d;
+ const g=c.getContext('2d');g.scale(d,d);
+ const y=v=>14+(h-44)*(6-Math.max(-60,Math.min(6,v)))/66;
+ const t=v=>42+(w-62)*(1+v)/7.6;
+ g.fillStyle='#acb2b9';g.font='14px system-ui';g.strokeStyle='#393d42';
+ for(const v of [0,-20,-40,-60]){
+  g.fillText(v===0?'dB':v,0,y(v)+5);
+  g.beginPath();g.moveTo(42,y(v));g.lineTo(w-20,y(v));g.stroke();
+ }
+ for(const v of [0,2,4,6]){
+  g.fillText(v+'s',t(v)-7,h-5);
+  g.beginPath();g.moveTo(t(v),14);g.lineTo(t(v),h-30);g.stroke();
+ }
+ for(const k of ['A','B']){
+  const s=study.value;
+  const series=takes[track.value][names[k]===baseName(s)?baseline(s):s].decay;
+  g.lineWidth=2;g.strokeStyle=k==='A'?'#9be6c7':'#eceef0';
+  g.setLineDash(k==='A'?[]:[5,4]);g.beginPath();
+  series.forEach((v,i)=>g.lineTo(t((i+.5)*.05-1),y(v)));g.stroke();
+ }
+}
+window.addEventListener('resize',draw);
+const storage='aristide.abx.1';
+let log=[],stored=true;
+try{log=JSON.parse(localStorage.getItem(storage)||'[]')}catch{stored=false}
+function row(target,values){
+ const tr=$(target).insertRow();
+ for(const v of values)tr.insertCell().append(String(v));
+ return tr;
+}
+function results(){
+ $('#save').disabled=!log.length;
+ $('#local').textContent=stored?'Saved in this browser. Unsure answers are counted separately.':'Session only. Export before closing.';
+ $('#history').replaceChildren();$('#tally').replaceChildren();
+ if(!log.length)$('#tally').textContent='Reveal a trial to see your first result.';
+ for(const s of Object.keys(studies)){
+  const entries=log.filter(e=>e.study===s);
+  if(!entries.length)continue;
+  const n=entries.filter(e=>e.guess!=='?').length;
+  const correct=entries.filter(e=>e.guess===e.x).length;
+  const block=document.createElement('div');block.className='card';
+  const title=document.createElement('b');
+  title.textContent=studies[s][0]+' · '+correct+' correct from '+n+' guesses · '+(entries.length-n)+' unsure';
+  const prefs=[baseName(s),studies[s][1],'Neither'].map(name=>name+' '+entries.filter(e=>e.preference===name).length);
+  block.append(title,document.createElement('br'),'Preferred '+prefs.join('  /  '));$('#tally').append(block);
+ }
+ for(const e of [...log].reverse())row('#history',[e.label,studies[e.study][0],e.guess,e.x,e.preference]);
+}
+$('#reveal').onclick=()=>{
+ revealed=true;state();
+ const s=study.value,t=takes[track.value];
+ const entry={time:new Date().toISOString(),study:s,track:track.value,label:t.label,...names,x,guess,preference:names[prefer]||'Neither'};
+ log.push(entry);
+ try{localStorage.setItem(storage,JSON.stringify(log))}catch{stored=false}
+ results();
+ $('#ballot').hidden=true;$('#answer').hidden=false;
+ $('#verdict').textContent=(guess==='?'?'Unsure':guess===x?'Correct':'Different')+' · X was '+x+' · Preferred '+entry.preference;
+ $('#detail').textContent='A — '+names.A+'   /   B — '+names.B;draw();
+};
+$('#save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));
+ a.download='aristide-listening.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+const total=Object.keys(studies).reduce((n,s)=>n+eligible(s).length,0);
+$('#summary').textContent=total+' blind pairs across 32 registrations. All 32 repeat renders matched byte for byte. The swell study changed '+eligible('expression').length+' registrations. GrandOrgue contributed '+eligible('go').length+' matched performances.';
+function report(){
+ const s=explore.value,base=baseline(s);
+ $('#definition').textContent=studies[s][1]+' minus '+baseName(s)+'. '+studies[s][2];
+ $('#changes').replaceChildren();
+ const metrics=['treble_db','side_mid_db','release_db','tail_ms'];
+ const ids=eligible(s);
+ const changes=ids.map(id=>metrics.map(k=>takes[id][s][k]-takes[id][base][k]));
+ const middle=metrics.map((_,i)=>{
+  const col=changes.map(v=>v[i]).sort((a,b)=>a-b);
+  return (col[Math.floor(col.length/2)]+col[Math.floor((col.length-1)/2)])/2;
+ });
+ const format=values=>values.map((v,i)=>Number(v.toFixed(i===3?1:3)));
+ row('#changes',['Median',...format(middle)]);
+ ids.forEach((id,j)=>{
+  const link=document.createElement('button');link.textContent=takes[id].label;
+  link.onclick=()=>{study.value=s;select(id);show('listen')};
+  row('#changes',['',...format(changes[j])]).cells[0].append(link);
+ });
+}
+explore.onchange=report;
+for(const values of controls)row('#variability',values);
+for(const [speed,a,b,c,n,count] of readers)row('#reader',[speed+'×',a,b,c,n+' / '+count]);
+for(const path of files){
+ const a=document.createElement('a');a.href=path;a.download=path;a.textContent=path;$('#files').append(a);
+}
+const params=new URLSearchParams(location.search);
+if(Object.hasOwn(studies,params.get('study')))study.value=params.get('study');
+results();select(params.get('track')||'8');show(location.hash==='#report'?'report':'listen');
+</script></html>
