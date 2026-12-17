@@ -1416,10 +1416,9 @@ fn decode(
     ))
 }
 
-/// Decode a separate release file: a one-shot entry (no loops — it's a
-/// decay), played from its start on key-off. ODF `CuePoint` skips a
-/// lead-in, `ReleaseEnd` trims the far end — GO builds the release
-/// section between exactly those markers.
+/// Decode a one-shot release. For GrandOrgue, an explicit ODF CuePoint
+/// overrides the WAV release marker. With neither, start at frame zero.
+/// ReleaseEnd trims the far end of the recording.
 fn decode_release(
     path: &std::path::Path,
     release: &aristide_model::ReleaseSample,
