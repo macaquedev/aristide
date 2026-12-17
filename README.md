@@ -188,6 +188,8 @@ quick jobs. Documentation changes alone trigger neither job.
 
 - `tools/test-quick.sh` checks held notes, couplers, stop rules, tuning,
   instrument composition, voice allocation, playback and output routing.
+  It also checks release selection at the exact hold-time threshold and
+  compares a marked recording with a physically trimmed decay at key-up.
   It skips Tauri and sample libraries and uses unoptimised dependencies.
 - `cd desktop && bun run test:quick` runs the Playwright tests tagged
   `@smoke` for loading, stop and piston controls, key release during
@@ -203,6 +205,24 @@ the four Rust libraries with the GrandOrgue demo, the frontend build and
 browser suite including design studies, and Chromium driving the Rust server.
 Failed browser runs retain traces for seven days. The large Solignac fixture,
 native Tauri window, physical MIDI and listening checks stay local.
+
+To check a local GrandOrgue set against its sample boundaries, run
+
+```sh
+ARISTIDE_AUDIT_ODF="$PWD/testsets/grandorgue-demo/demo.organ" \
+  cargo test --locked -p aristide-server --lib audit_grandorgue_samples -- --ignored --nocapture
+```
+
+Use absolute paths separated by the platform's path separator for multiple
+definitions. This optional audit decodes every referenced attack and separate
+release once per role, checks for conflicting windows on shared files, and
+compares attack starts, loop boundaries, release markers and ends against
+the organ definition and WAV metadata. It checks the first, middle and last
+stereo frames of each separate release against the original recording.
+Counts refer to files per role, including WavPack files. The reference rules
+come from [GrandOrgue's loader](https://github.com/GrandOrgue/grandorgue/blob/25a2934/src/grandorgue/sound/providers/GOSoundProviderWave.cpp#L140-L181).
+This checks the decoded samples before mixing. Listening comparisons still
+matter for judging the sound of a registration.
 
 On Linux, `tools/e2e/live.sh` runs the live suite with a temporary copy of
 the GrandOrgue demo, isolated settings and silent ALSA output. It checks

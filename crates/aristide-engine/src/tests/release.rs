@@ -150,8 +150,9 @@ fn separate_releases_select_by_hold_time() {
     // Push releases first so their indices exist for attach.
     let short_id = bank.push(short);
     let long_id = bank.push(long);
-    source.attach_release(bank.get(short_id).expect("short"), short_id, Some(300), None, 0);
+    // Put the unbounded release first to exercise selection independent of file order.
     source.attach_release(bank.get(long_id).expect("long"), long_id, None, None, 0);
+    source.attach_release(bank.get(short_id).expect("short"), short_id, Some(300), None, 0);
     let source_id = bank.push(source);
     let bank = Arc::new(bank);
 
@@ -186,6 +187,10 @@ fn separate_releases_select_by_hold_time() {
         last as f64 / 48000.0
     };
 
+    // GrandOrgue 25a2934, GOSoundProvider::GetRelease, lines 227-247:
+    // the smallest qualifying maximum wins, including the boundary.
+    assert!(audible_seconds(300 * 48) < 0.35);
+    assert!(audible_seconds(301 * 48) > 0.9);
     let staccato = audible_seconds(4800); // held 100 ms → short release
     let tenuto = audible_seconds(24000); // held 500 ms → long release
     assert!(

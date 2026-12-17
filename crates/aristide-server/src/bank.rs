@@ -1496,6 +1496,9 @@ pub(crate) fn wind_weight(frequency_hz: f64, percussive: bool) -> f32 {
 }
 
 #[cfg(test)]
+mod sample_checks;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::path::Path;
