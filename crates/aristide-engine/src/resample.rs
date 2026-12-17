@@ -35,10 +35,10 @@ const BASE_TAPS: usize = 16;
 pub(crate) const PHASES: usize = 512;
 
 /// Stack window for dequantizing 16-bit residents on the fast path:
-/// the widest kernel (4× bucket, 64 taps) at stereo. Only the scalar
+/// the widest kernel (8× bucket, 128 taps) at stereo. Only the scalar
 /// fallback needs it; x86_64 dequantizes in the SIMD path.
 #[cfg(not(target_arch = "x86_64"))]
-const MAX_WINDOW: usize = 64 * 2;
+const MAX_WINDOW: usize = crate::stream::OVERLAP_FRAMES as usize * 2;
 
 /// Base cutoff as a fraction of Nyquist: headroom for mild upward
 /// transposition (temperament stretch, detune) before aliasing. Bucket
@@ -46,12 +46,10 @@ const MAX_WINDOW: usize = 64 * 2;
 const CUTOFF: f64 = 0.9;
 const KAISER_BETA: f64 = 9.0;
 
-/// Quarter-octave rate buckets covering rate > 1 up to two octaves
-/// (4×). A voice above 4× still gets the 4× kernel — the tightest band
-/// limiting we build — so aliasing rejection stops improving past that
-/// point rather than being absent; two octaves covers everything short
-/// of filling in missing ranks with wildly transposed pipes.
-const BUCKET_COUNT: usize = 8;
+/// Cover three octaves. The widest kernel also determines how much
+/// history must be duplicated at a streamed release boundary.
+const BUCKET_COUNT: usize = 12;
+const _: () = assert!(BASE_TAPS * 8 <= crate::stream::OVERLAP_FRAMES as usize);
 
 /// One Kaiser-windowed polyphase sinc kernel: `taps` coefficients per
 /// phase, `PHASES + 1` phases (the extra row lets reads interpolate
@@ -126,7 +124,7 @@ impl SincTables {
 
         let mut bucket_ratios = [0.0f64; BUCKET_COUNT];
         for (i, ratio_slot) in bucket_ratios.iter_mut().enumerate() {
-            // Quarter-octave steps: 2^(1/4) .. 2^(8/4) = 4.0.
+            // Quarter-octave steps: 2^(1/4) .. 2^(12/4) = 8.0.
             let ratio = 2f64.powf((i + 1) as f64 / 4.0);
             *ratio_slot = ratio;
             // Decimating by `ratio` moves the output Nyquist down to
@@ -167,7 +165,7 @@ impl SincTables {
                 return i + 1;
             }
         }
-        // Beyond the top bucket (> 4×, two octaves up) band limiting
+        // Beyond the top bucket (> 8×, three octaves up) band limiting
         // stops tracking rate: every voice past this point reads
         // through the same tightest kernel we build.
         self.kernels.len() - 1
@@ -900,7 +898,7 @@ mod tests {
                 let taps = tables.kernels[kernel_index].taps;
                 let left_taps = tables.kernels[kernel_index].left_taps;
                 for probe in 0..50 {
-                    let position = 50.0 + probe as f64 * 9.137;
+                    let position = left_taps.max(50) as f64 + probe as f64 * 9.137;
                     let (left, right) = tables.read(kernel_index, &sample, position, None);
                     // Scalar reference, straight from the definition.
                     let base = position.floor();
@@ -957,13 +955,27 @@ mod tests {
     }
 
     #[test]
+    fn three_octaves_up_rejects_folded_harmonics() {
+        let tables = SincTables::new();
+        // 4 kHz at 48 kHz would fold to 16 kHz at 8x.
+        let sample = mono_sample((0..8192)
+            .map(|i| (std::f64::consts::TAU * i as f64 / 12.0).sin() as f32)
+            .collect());
+        let kernel = tables.select(8.0);
+        for i in 0..960 {
+            let y = tables.read(kernel, &sample, 128.0 + 8.0 * i as f64, None).0;
+            assert!(y.abs() < 0.0003, "alias amplitude {y}");
+        }
+    }
+
+    #[test]
     fn bucket_selection_matches_rate() {
         let tables = SincTables::new();
         assert_eq!(tables.select(0.5), 0);
         assert_eq!(tables.select(1.0), 0);
 
         // Any rate > 1 must select a bucket whose ratio is >= rate.
-        for &rate in &[1.05, 2.0] {
+        for &rate in &[1.05, 2.0, 5.0, 8.0] {
             let index = tables.select(rate);
             assert!(index >= 1, "rate {rate} should select a bucket, not base");
             let ratio = tables.bucket_ratios[index - 1];
@@ -980,7 +992,7 @@ mod tests {
             }
         }
 
-        // Beyond the top bucket (4x), clamp to the last kernel.
+        // Beyond the top bucket (8x), clamp to the last kernel.
         assert_eq!(tables.select(9.0), tables.kernels.len() - 1);
     }
 

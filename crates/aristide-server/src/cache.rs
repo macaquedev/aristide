@@ -34,8 +34,8 @@ use aristide_engine::stream::{StreamStores, TailSink};
 /// any change to what the persisted analysis *means*, since a stale
 /// entry restores the old numbers verbatim (03: stereo-joint release
 /// alignment; 04: entries split head/tail for streaming, both
-/// 2026-09-02).
-const MAGIC: &[u8; 8] = b"ARISBK04";
+/// 2026-09-02. 05: 128-frame overlap for 8× playback).
+const MAGIC: &[u8; 8] = b"ARISBK05";
 /// Companion file holding the samples' streamed tails.
 const TAIL_MAGIC: &[u8; 8] = b"ARISTL01";
 /// Header bytes before the first tail — every recorded offset is

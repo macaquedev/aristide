@@ -113,7 +113,7 @@ pub struct Engine {
     sample_rate: f32,
     commands: Consumer<Command>,
     bank: Arc<SampleBank>,
-    sinc: SincTables,
+    sinc: &'static SincTables,
     voices: Box<[Voice]>,
     /// Output buses (scratch + delay rings preallocated; see routing.rs).
     buses: Vec<Bus>,
@@ -165,12 +165,14 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(sample_rate: f32, bank: Arc<SampleBank>) -> (Engine, EngineHandle) {
+        // Immutable filter bank shared across organs, built off the audio thread.
+        static TABLES: std::sync::OnceLock<SincTables> = std::sync::OnceLock::new();
         let (producer, consumer) = RingBuffer::new(COMMAND_QUEUE_CAPACITY + 1);
         let mut engine = Engine {
             sample_rate,
             commands: consumer,
             bank,
-            sinc: SincTables::new(),
+            sinc: TABLES.get_or_init(SincTables::new),
             voices: vec![Voice::Idle; MAX_VOICES].into_boxed_slice(),
             buses: (0..MAX_BUSES).map(|_| Bus::new(sample_rate)).collect(),
             wind: [WindGroup::default(); MAX_WIND_GROUPS],
@@ -433,7 +435,7 @@ impl Engine {
         } = self;
         let refs = BlockRefs {
             bank,
-            sinc: &*sinc,
+            sinc,
             wind: &*wind,
             enclosures: &*enclosures,
             frames,
@@ -880,7 +882,7 @@ impl Engine {
         }
         let per_ms = self.sample_rate / 1000.0;
         let output_sr = self.sample_rate;
-        let (bank, sinc) = (&self.bank, &self.sinc);
+        let (bank, sinc) = (&self.bank, self.sinc);
         for voice in self.voices.iter_mut() {
             let Voice::Sampled(sampled) = voice else {
                 continue;

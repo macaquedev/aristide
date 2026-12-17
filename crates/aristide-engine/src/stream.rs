@@ -48,15 +48,15 @@ pub const HEAD_SECONDS: f64 = 0.35;
 
 /// Frames of the resident region duplicated at the front of the stored
 /// region. A sinc read needs taps *before* its position; the widest
-/// kernel is 64 taps, so the store starts 64 frames early and the
+/// kernel is 128 taps, so the store starts 128 frames early and the
 /// window can cover the crossing without ever splicing RAM to disk
 /// mid-kernel.
-pub const OVERLAP_FRAMES: u64 = 64;
+pub const OVERLAP_FRAMES: u64 = 128;
 
 /// How far before the resident end a reader must switch to the stream
-/// window. The widest kernel reads 31 frames back of its position and
-/// 33 forward, and the stored region begins [`OVERLAP_FRAMES`] early,
-/// so `resident_end − 33` is the one crossing where *both* sides could
+/// window. The widest kernel reads 63 frames back of its position and
+/// 65 forward, and the stored region begins [`OVERLAP_FRAMES`] early,
+/// so `resident_end − 65` is the one crossing where *both* sides could
 /// serve a whole kernel — below it RAM holds every tap, at or above it
 /// the window does. Any other choice would let one kernel straddle the
 /// two and read clamped garbage on one side of the seam.
