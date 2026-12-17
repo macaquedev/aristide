@@ -115,6 +115,9 @@ pub struct Engine {
     bank: Arc<SampleBank>,
     sinc: &'static SincTables,
     voices: Box<[Voice]>,
+    /// Exclusive upper bound on occupied slots. Preserve mix order without
+    /// sweeping the entire pool on every command and render pass.
+    voice_end: usize,
     /// Output buses (scratch + delay rings preallocated; see routing.rs).
     buses: Vec<Bus>,
     wind: [WindGroup; MAX_WIND_GROUPS],
@@ -174,6 +177,7 @@ impl Engine {
             bank,
             sinc: TABLES.get_or_init(SincTables::new),
             voices: vec![Voice::Idle; MAX_VOICES].into_boxed_slice(),
+            voice_end: 0,
             buses: (0..MAX_BUSES).map(|_| Bus::new(sample_rate)).collect(),
             wind: [WindGroup::default(); MAX_WIND_GROUPS],
             wave_trems: 0,
@@ -269,7 +273,7 @@ impl Engine {
         let batch_scale = 1.0 + self.stop_batch.len() as f32 / 64.0;
         let max_stagger =
             (self.release_stagger_frames * batch_scale).min(0.025 * self.sample_rate);
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Sampled(sampled) = voice
                 && self.stop_batch.binary_search(&sampled.handle).is_ok()
             {
@@ -313,7 +317,7 @@ impl Engine {
     /// fresh attacks but still cost full render time).
     fn shed_tail_voices(&mut self) {
         let mut tail_count = 0usize;
-        for voice in self.voices.iter() {
+        for voice in self.voices[..self.voice_end].iter() {
             if let Voice::Sampled(sampled) = voice
                 && matches!(sampled.phase, SamplePhase::Tail | SamplePhase::Crossfade)
             {
@@ -343,7 +347,7 @@ impl Engine {
     /// recording turned down).
     fn quietest_tail(&self) -> Option<usize> {
         let mut quietest: Option<(usize, f32)> = None;
-        for (index, voice) in self.voices.iter().enumerate() {
+        for (index, voice) in self.voices[..self.voice_end].iter().enumerate() {
             if let Voice::Sampled(sampled) = voice {
                 let contribution = sampled.envelope * sampled.gain;
                 if sampled.phase == SamplePhase::Tail
@@ -365,7 +369,7 @@ impl Engine {
             chests: [0.0f32; MAX_WIND_GROUPS],
             boxes: [0.0f32; MAX_ENCLOSURES],
         };
-        for voice in self.voices.iter() {
+        for voice in self.voices[..self.voice_end].iter() {
             let Voice::Sampled(sampled) = voice else {
                 continue;
             };
@@ -458,7 +462,7 @@ impl Engine {
             rt.reclaim();
         }
 
-        for index in 0..voices.len() {
+        for index in 0..self.voice_end {
             let voice = &mut voices[index];
             let alive = match voice {
                 Voice::Idle => true,
@@ -490,6 +494,9 @@ impl Engine {
                 free_slots.push(index as u16);
             }
         }
+        while self.voice_end > 0 && matches!(voices[self.voice_end - 1], Voice::Idle) {
+            self.voice_end -= 1;
+        }
     }
 
     /// Buses: insert effects, then land each on its output pair.
@@ -514,7 +521,7 @@ impl Engine {
             return;
         }
         let mut remaining = false;
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             let Voice::Sampled(sampled) = voice else {
                 continue;
             };
@@ -537,7 +544,7 @@ impl Engine {
 
     /// [`Command::StopVoiceIn`]: arm (or re-arm) one voice's timer.
     fn stop_voice_in(&mut self, handle: u64, frames: u32) {
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Sampled(sampled) = voice
                 && sampled.handle == handle
                 && sampled.phase == SamplePhase::Held
@@ -832,7 +839,7 @@ impl Engine {
             return;
         }
         let tilt = sane_tilt(tilt);
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Sampled(sampled) = voice
                 && sampled.handle == handle
                 && sampled.phase == SamplePhase::Held
@@ -850,7 +857,7 @@ impl Engine {
             return;
         }
         let glide_frames = (glide_ms.max(0.0) * 0.001 * self.sample_rate) as u32;
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Sampled(sampled) = voice
                 && sampled.handle == handle
             {
@@ -883,7 +890,7 @@ impl Engine {
         let per_ms = self.sample_rate / 1000.0;
         let output_sr = self.sample_rate;
         let (bank, sinc) = (&self.bank, self.sinc);
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             let Voice::Sampled(sampled) = voice else {
                 continue;
             };
@@ -911,7 +918,7 @@ impl Engine {
 
     /// [`Command::KillVoice`]: a short fade, no release tail.
     fn kill_voice(&mut self, handle: u64) {
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Sampled(sampled) = voice
                 && sampled.handle == handle
                 && sampled.phase != SamplePhase::FadeOut
@@ -936,7 +943,7 @@ impl Engine {
         } else {
             self.wave_trems &= !bit;
         }
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Sampled(sampled) = voice
                 && sampled.wind.group == group
                 && sampled.phase == SamplePhase::Held
@@ -961,7 +968,7 @@ impl Engine {
 
     /// [`Command::NoteOff`]: release every test tone on that key.
     fn note_off(&mut self, key: u8) {
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             if let Voice::Tone(tone) = voice
                 && tone.key == key
                 && (tone.stage == ToneStage::Attack || tone.stage == ToneStage::Sustain)
@@ -973,7 +980,7 @@ impl Engine {
 
     /// [`Command::AllNotesOff`]: fade out everything sounding.
     fn all_notes_off(&mut self) {
-        for voice in self.voices.iter_mut() {
+        for voice in self.voices[..self.voice_end].iter_mut() {
             match voice {
                 Voice::Idle => {}
                 Voice::Tone(tone) => {
@@ -1037,6 +1044,7 @@ impl Engine {
                 "slot {slot} in free list but voice not idle"
             );
         }
+        assert!(self.voices[self.voice_end..].iter().all(|v| matches!(v, Voice::Idle)));
         // And the converse: every idle voice is findable.
         let idle = self
             .voices
@@ -1075,9 +1083,10 @@ impl Engine {
     /// already on its way out (rare — the tail budget keeps headroom).
     fn allocate_slot(&mut self) -> Option<usize> {
         if let Some(index) = self.free_slots.pop() {
+            self.voice_end = self.voice_end.max(index as usize + 1);
             return Some(index as usize);
         }
-        self.voices.iter().position(|voice| {
+        self.voices[..self.voice_end].iter().position(|voice| {
             matches!(
                 voice,
                 Voice::Sampled(s) if matches!(s.phase, SamplePhase::Tail | SamplePhase::FadeOut)
