@@ -84,6 +84,14 @@ performance('565','Bach · Bureå',bach,'R. Diodati',['Burea-1','Burea-1-GO'],
   ['Aristide','GrandOrgue'],['Bureå · Principal chorus','Bureå · Principal chorus']);
 performance('widor','Widor · Bureå',widor,'W. Shattuck · sequenced',['Burea-6','Burea-6-GO'],
   ['Aristide','GrandOrgue'],['Bureå · Chorus and reeds','Bureå · Chorus and reeds']);
+for (const [key,stem,name] of [['direct','Burea','Bureå'],['direct-pitea','Pitea','Piteå']]) {
+  performance(key,name+' · Direct playback',widor,'W. Shattuck · sequenced',
+    [stem+'-6-Native',stem+'-6-Direct'],['Aristide','Direct samples'],
+    [name+' · Steady wind',name+' · Recorded releases']);
+}
+performance('direct-go','Bureå · GrandOrgue vs direct',widor,'W. Shattuck · sequenced',
+  ['Burea-6-GO','Burea-6-Direct'],['GrandOrgue','Direct samples'],
+  ['Bureå · GrandOrgue','Bureå · Recorded releases']);
 performance('bend','Bureå · Release pitch',widor,'W. Shattuck · sequenced',['Burea-6','Burea-6-NoBend'],
   ['Original','No added bend'],['Bureå · Original release pitch effect','Bureå · Recorded pitch changes only']);
 for (const [stem,name] of [['Burea','Bureå'],['Pitea','Piteå']]) {

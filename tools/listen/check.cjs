@@ -26,7 +26,10 @@ const { pathToFileURL } = require('node:url');
     assert(await page.evaluate(()=>audio.paused && audio.volume===.25));
     assert(!await el('picker').isVisible());
     const active=await page.evaluate(()=>item.key);
-    if(await page.evaluate(()=>tests.length>0))assert.equal(active,'bend');
+    if(await page.evaluate(()=>music.some(row=>row.key==='direct'))){
+      assert.equal(active,'direct');
+      assert(await page.evaluate(()=>audio.src.endsWith('/Burea-6-Native.wav')));
+    }
     await el('change').click();
     assert(await el('picker').isVisible());
     await el('close').tap();
@@ -92,6 +95,12 @@ const { pathToFileURL } = require('node:url');
       await page.goto(url.href);
       await ready();
       assert(await page.evaluate(key=>item.key===key && audio.paused,key));
+      if(key.startsWith('direct')){
+        await el('b').click();
+        await ready();
+        assert(await page.evaluate(key=>audio.paused && audio.src.endsWith(
+          key==='direct-pitea'?'Pitea-6-Direct.wav':'Burea-6-Direct.wav'),key));
+      }
     }
     if(await page.evaluate(()=>music.some(row=>row.key==='widor' && row.labels[1]==='GrandOrgue'))){
       url.search='?piece=widor&pair=engines';

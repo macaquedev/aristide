@@ -92,7 +92,7 @@ const groups=new Map();
 function group(name,rows){
   if(rows.length)groups.set(name,rows);
 }
-const tests=music.filter(row=>['bend','burea','pitea'].includes(row.key));
+const tests=music.filter(row=>row.key.startsWith('direct')||['bend','burea','pitea'].includes(row.key));
 group('Release tests',tests);
 group('Music',music.filter(row=>!tests.includes(row)));
 group('Compare stops',compare);
@@ -111,6 +111,7 @@ const sides=[$('a'),$('b')];
 function describe(row){
   const clip=clips[row.ids[0]];
   if(row.solo)return clip.organ+' · '+clip.manual;
+  if(row.key?.startsWith('direct'))return row.work+' · '+row.title.split(' · ')[0];
   if(tests.includes(row))return row.work+' · '+row.title.split(' · ')[0]+' · Aristide';
   if(row.title==='Solignac')return row.work+' · Solignac · Aristide';
   if(row.work)return row.work+' · '+(row.labels[1]==='GrandOrgue'?row.title.split(' · ')[1]:'Aristide');
@@ -118,6 +119,7 @@ function describe(row){
   return row.ids.length===1?'GrandOrgue demo · Solignac':'Aristide · Same phrase';
 }
 function heading(row){
+  if(row.key?.startsWith('direct'))return 'Do the direct samples still twang?';
   if(row.key==='bend')return 'Does the pitch bend cause the twang?';
   if(tests.includes(row))return 'Do softer releases reduce the twang?';
   if(row.labels[1]==='GrandOrgue')return 'Compare engines';

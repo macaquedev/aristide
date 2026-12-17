@@ -1,5 +1,6 @@
 //! Optional fixture renderer for the private, multi-manual listening collection.
 use super::*;
+mod direct;
 
 #[derive(serde::Deserialize)]
 struct Piece {
@@ -253,6 +254,16 @@ struct Recital {
 #[test]
 #[ignore = "requires local recital instruments and performance manifest"]
 fn render_recital() -> Result<()> {
+    recital(false)
+}
+
+#[test]
+#[ignore = "requires Bureå, Piteå and the local Widor performance"]
+fn render_direct_widor() -> Result<()> {
+    recital(true)
+}
+
+fn recital(direct: bool) -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let dir = root.join("reference/Lab/music");
     let program: Vec<Piece> = serde_json::from_slice(&fs::read(dir.join("program.json"))?)?;
@@ -261,6 +272,9 @@ fn render_recital() -> Result<()> {
     let take = std::env::var("TAKE").ok();
     let mut rendered = 0;
     for item in score {
+        if direct && item.piece != 6 {
+            continue;
+        }
         if take.as_ref().is_some_and(|name| name != &item.output) {
             continue;
         }
@@ -316,13 +330,24 @@ fn render_recital() -> Result<()> {
         console.set_attack_options(loaded.attack_options);
         console.set_home(loaded.home.map(Arc::new));
         console.set_noises(false, 0.);
-        let (mut engine, mut handle) = Engine::new(RATE as f32, Arc::new(loaded.bank));
-        let wind = aristide_engine::wind::WindParams {
-            sag_depth: 0.,
-            flow_noise: 0.,
-            ..Default::default()
-        };
-        configure_engine(&mut handle, &[], Some(wind), &[], 0, Vec::new());
+        if direct {
+            // The standalone console starts at A440. Install its native
+            // reference explicitly for both sides of this comparison.
+            let mut tuning = console.tuning();
+            let reference = tuning.home_reference(tuning.reference.key);
+            println!(
+                "Reference {:.4} Hz, previous shift {:.3} cents",
+                reference.hz,
+                tuning.deviation_cents(reference.key as u16).unwrap()
+            );
+            tuning.reference = reference;
+            ensure!(
+                !tuning.corrects_pipes()
+                    && tuning.deviation_cents(reference.key as u16).unwrap().abs() < 1e-5,
+                "unexpected retuning"
+            );
+            console.set_tuning(tuning);
+        }
         let mut held = std::collections::BTreeSet::new();
         let mut keys = std::collections::BTreeSet::new();
         let mut events = Vec::new();
@@ -353,20 +378,44 @@ fn render_recital() -> Result<()> {
             console.note_off_manual(m, k);
         }
 
-        console.reset_take();
-        for stop in drawn {
-            console.set_drawn(stop, true);
+        let outputs: &[&str] = if direct {
+            &["-Direct", "-Native"]
+        } else {
+            &[""]
+        };
+        let bank = Arc::new(loaded.bank);
+        for &suffix in outputs {
+            console.reset_take();
+            for &stop in &drawn {
+                console.set_drawn(stop, true);
+            }
+            let audio = if suffix == "-Direct" {
+                direct::render(&mut console, &bank, events.clone(), piece.duration)?
+            } else {
+                let (mut engine, mut handle) = Engine::new(RATE as f32, bank.clone());
+                let wind = aristide_engine::wind::WindParams {
+                    sag_depth: 0.,
+                    flow_noise: 0.,
+                    ..Default::default()
+                };
+                configure_engine(&mut handle, &[], Some(wind), &[], 0, Vec::new());
+                render_events(
+                    &mut console,
+                    &mut engine,
+                    &mut handle,
+                    events.iter().copied(),
+                    piece.duration,
+                    Study::Still,
+                )?
+            };
+
+            let gain = level(&audio)?.context("silent performance")?;
+            wav(
+                &dir.join(format!("{}{suffix}.wav", item.output)),
+                &audio,
+                gain,
+            )?;
         }
-        let audio = render_events(
-            &mut console,
-            &mut engine,
-            &mut handle,
-            events,
-            piece.duration,
-            Study::Still,
-        )?;
-        let gain = level(&audio)?.context("silent performance")?;
-        wav(&dir.join(format!("{}.wav", item.output)), &audio, gain)?;
         rendered += 1;
     }
     ensure!(rendered > 0, "no matching recital take");
