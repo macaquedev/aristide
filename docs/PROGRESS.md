@@ -4,6 +4,7 @@ Newest first. One entry per work session; keep entries factual and short.
 Milestones refer to DESIGN.md. Older UI entries are historical; the current
 implementation scope is described by the newest notes.
 
+- [2026-12-17 — audio fidelity, overload and listening audit](progress/2026-12-17-audio-audit.md)
 - [2026-09-27 — console settings: detect the organ's manuals](progress/2026-09-27-console-keyboards.md)
 - [2026-09-27 — the Library as a list, with rename and delete](progress/2026-09-27-library-list.md)
 - [2026-09-23 — the Route panel: speaker groups and a send matrix](progress/2026-09-23-route-panel.md)
