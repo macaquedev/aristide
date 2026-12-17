@@ -12,7 +12,12 @@ fn main() {
     // .git/HEAD alone is NOT enough: it holds "ref: refs/heads/main" and
     // never changes on commit — the stamp would go stale, which defeats
     // proving what code is running. Track the refs themselves too.
-    println!("cargo:rerun-if-changed=../../.git/HEAD");
-    println!("cargo:rerun-if-changed=../../.git/refs");
-    println!("cargo:rerun-if-changed=../../.git/packed-refs");
+    // Cargo treats a missing watched path as dirty on every build.
+    // Packing loose refs also updates refs/, so watch packed-refs once it exists.
+    for file in ["HEAD", "refs", "packed-refs"] {
+        let path = format!("../../.git/{file}");
+        if std::path::Path::new(&path).exists() {
+            println!("cargo:rerun-if-changed={path}");
+        }
+    }
 }
