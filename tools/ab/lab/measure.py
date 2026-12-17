@@ -105,7 +105,7 @@ def table(name, rows):
         writer.writerows(rows)
 
 
-def measure(path, y):
+def loudness(path):
     # Ask FFmpeg for integrated loudness with gating and true peak.
     log = subprocess.run(
         [
@@ -127,6 +127,11 @@ def measure(path, y):
     ).stderr.split("Summary:")[-1]
     lufs = float(re.search(r"I:\s+([-\d.]+) LUFS", log)[1])
     peak = float(re.search(r"Peak:\s+([-\d.]+) dBFS", log)[1])
+    return lufs, peak
+
+
+def measure(path, y):
+    lufs, peak = loudness(path)
     # Fixed sustained window and final chord use the same written keys.
     held = y[28800:76800]
     spectrum = (

@@ -73,9 +73,11 @@ nav a,.cues button,select{font-size:14px}
 <div class="spread"><h1>Blind listening</h1><small id="count"></small></div>
 <div class="row pickers">
 <label>Comparison<select id="study"></select></label>
-<label>Registration<select id="track"></select></label>
+<label><span id="what">Registration</span><select id="track"></select></label>
 </div>
 <p id="hint"></p>
+<details id="programme" hidden><summary>Registration and performance</summary>
+<div id="stops"></div><p id="credit"></p><div class="links" id="references"></div></details>
 <div class="row sources" aria-label="Play or switch version">
 <button data-source="A">Play A</button><button data-source="B">Play B</button><button data-source="X">Play X</button>
 </div>
@@ -89,16 +91,24 @@ nav a,.cues button,select{font-size:14px}
 <div class="card" id="ballot">
 <div class="answers"><div><h2>Which recording is X?</h2><div class="row"><button data-guess="A">A</button><button data-guess="B">B</button><button data-guess="?">Unsure</button></div></div>
 <div><h2>Which do you prefer?</h2><div class="row"><button data-prefer="A">A</button><button data-prefer="B">B</button><button data-prefer="=">Neither</button></div></div></div>
+<div class="row" id="realism" hidden style="margin-top:14px">
+<span>More lifelike? <small>(optional)</small></span><div class="row"><button data-real="A">A</button><button data-real="B">B</button><button data-real="=">Tie</button></div>
+</div>
 <div class="spread actions"><small id="prompt" aria-live="polite"></small><button class="primary" disabled id="reveal">Reveal &amp; log</button></div>
 </div>
 <div class="card" id="answer" hidden><h2 id="verdict" aria-live="polite"></h2><div id="detail"></div>
 <canvas id="plot" aria-label="A and B levels relative to the last held second"></canvas>
-<small>Solid A · Dashed B · 50 ms levels relative to each held chord. Zero marks key-up.</small></div>
+<small>Solid A · Dashed B · 50 ms levels relative to the second before release. Zero marks key-up.</small></div>
 <div class="spread"><button id="again">Reshuffle</button><small id="position"></small><button id="next">Next registration</button></div>
 </main>
 <main id="report" hidden>
 <h1>What changed?</h1>
 <p id="summary"></p>
+<div id="concertReport" hidden><h2>Performance excerpts</h2>
+<p>Open a piece to compare engines. For a different question, choose room, wind or voicing in Listen. The optional realism vote is separate from your preference.</p>
+<div class="scroll"><table><thead><tr><th>Piece</th><th>Notes</th><th>Duration</th><th>MIDI credit</th></tr></thead><tbody id="pieces"></tbody></table></div>
+<p>These are re-registrations for the demo organ. The two players receive the same key events with the original timing rounded to milliseconds. Out-of-compass notes, controller data and synthesizer programming are omitted. Only Widor is sequenced. Open Registration and performance for recordings of the same works by other players.</p>
+<h2>Single stops and division ensembles</h2></div>
 <div class="card"><b>Start with the room.</b> Hear the last chord on the <a href="index.html?study=room&amp;track=9">Flûte harmonique</a>. Then try the same voicing change on <a href="index.html?study=voicing&amp;track=24">Solignac’s Bourdon</a> and the <a href="index.html?study=voicing&amp;track=13">Plein jeu</a>. Save the <a href="index.html?study=pitch&amp;track=22">Clairon pitch filter</a> for a hard test.</div>
 <label>Explore measurements<select id="explore"></select></label>
 <p id="definition"></p>
@@ -120,11 +130,19 @@ nav a,.cues button,select{font-size:14px}
 <h2>Download the evidence</h2><div class="links" id="files"></div>
 </main>
 <main id="results" hidden><div class="spread"><h1>Your results</h1><button id="save">Export JSON</button></div>
-<p id="local"></p><div id="tally"></div><div class="scroll"><table><thead><tr><th>Registration</th><th>Comparison</th><th>Picked</th><th>X was</th><th>Preferred</th></tr></thead><tbody id="history"></tbody></table></div></main>
+<p id="local"></p><div id="tally"></div><div class="scroll"><table><thead><tr><th>Registration</th><th>Comparison</th><th>Picked</th><th>X was</th><th>Preferred</th><th>More lifelike</th></tr></thead><tbody id="history"></tbody></table></div></main>
 <script>
 const {takes,readers,files,controls}=/*DATA*/;
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const music=Object.keys(takes).filter(id=>id.startsWith('music'));
+const concerts={
+ concert:['Music · Aristide vs GrandOrgue','GrandOrgue','Follow the bass under the manuals. Can you still hear each line?'],
+ space:['Music · Room','Nave','Compare the space between notes and the final release.'],
+ pressure:['Music · Wind','Steady supply','Listen for changes under the loudest chords as the wind demand rises.'],
+ colour:['Music · Voicing','Softer treble','Listen for how the upper ranks blend with the rest of the organ.']
+};
 const studies={
+ ...(music.length?concerts:{}),
  go:['Aristide vs GrandOrgue','GrandOrgue','Try the short releases, then compare the last chord.'],
  room:['Room','Nave','Four stereo groups in a virtual nave. Listen as the final chord dies away.'],
  voicing:['Voicing','Softer treble','Each pipe’s high shelf drops by 3 dB. Listen for the edge of the upper pipes.'],
@@ -134,17 +152,19 @@ const studies={
  still:['Steady wind','Steady supply','Pressure sag and flow noise are off in one take. Compare the sustained notes.'],
  pitch:['Pitch filter','Fine filter','Finer filter steps near unison. Try a bright stop. Unsure is a valid answer.']
 };
-const baseline=s=>s==='go'?'still':'original';
-const baseName=s=>s==='go'?'Aristide · steady wind':'Aristide · original';
-const eligible=s=>Object.keys(takes).filter(i=>takes[i][s]&&!takes[i][s].same);
+const baseline=s=>['go','concert'].includes(s)?'still':'original';
+const baseName=s=>baseline(s)==='still'?'Aristide · steady wind':'Aristide · original';
+const eligible=s=>Object.hasOwn(concerts,s)?music:Object.keys(takes).filter(i=>!music.includes(i)&&takes[i][s]&&!takes[i][s].same);
+const recording=(t,s)=>t[s==='pressure'?'still':s];
 const study=$('#study'), track=$('#track'), explore=$('#explore');
 for(const [id,[name]] of Object.entries(studies)){
- for(const menu of [study,explore]) menu.add(new Option(name,id));
+ study.add(new Option(name,id));
+ if(!Object.hasOwn(concerts,id))explore.add(new Option(name,id));
 }
 function show(page){
  all('main').forEach(el=>el.hidden=el.id!==page);
  all('[data-page]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.page===page));
- if(page==='report'){explore.value=study.value;report()}
+ if(page==='report'){if(!Object.hasOwn(concerts,study.value))explore.value=study.value;report()}
  window.scrollTo(0,0);draw();
 }
 all('[data-page]').forEach(el=>el.onclick=()=>show(el.dataset.page));
@@ -160,17 +180,48 @@ $('#again').onclick=()=>start();
 $('#next').onclick=()=>{track.selectedIndex=(track.selectedIndex+1)%track.length;start()};
 const coin=()=>crypto.getRandomValues(new Uint8Array(1))[0]%2;
 const seek=$('#seek'), volume=$('#volume'), pause=$('#pause');
-let players={},names,active,heard,guess,prefer,x,revealed;
+let players={},names,active,heard,guess,prefer,real,x,revealed;
+const soloCues=all('[data-at]').map(el=>[el.textContent,Number(el.dataset.at)]);
+function setupPiece(t){
+ const isMusic=!!t.duration;
+ seek.max=t.duration||19;
+ $('#programme').hidden=$('#realism').hidden=!isMusic;
+ $('#programme').open=false;
+ $('#what').textContent=isMusic?'Piece':'Registration';
+ $('#next').textContent=isMusic?'Next piece':'Next registration';
+ all('[data-at]').forEach((el,i)=>{
+  const [title,at]=(t.cues||soloCues)[i];
+  el.textContent=title;el.dataset.at=at;
+ });
+ if(!isMusic)return;
+ $('#stops').textContent=t.registration;
+ $('#credit').textContent=t.organ+' · '+t.notes+' notes · '+(track.value==='music1'?'Opening':'Closing excerpt')+' · Demo organ';
+ const links=$('#references');links.replaceChildren();
+ function link(label,url){
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=label;links.append(a);
+ }
+ const bwv=t.label.match(/BWV (\d+)/);
+ link('MIDI source ↗','https://www.organosandomenicorieti.it/scpop/'+(bwv?'JSBach':'romantic')+'.htm');
+ if(bwv)link('Real organ · different performance ↗','https://www.bachvereniging.nl/en/bwv/bwv-'+bwv[1]);
+ const video=(label,id)=>link(label+' ↗','https://www.youtube.com/watch?v='+id);
+ if(track.value==='music3')video('Saint-Sernin, Toulouse','a7CPprVi26o');
+ if(track.value==='music6')video('Saint-Sulpice, Paris','TQaXh28tzyo');
+ if(track.value==='music5'){
+  video('Minne Veldman','IPsPvRpMXBY');
+  video('Hauptwerk · Joris Conteau','7mUOXHKqLgg');
+ }
+}
 function start(){
  for(const p of Object.values(players)){p.pause();p.removeAttribute('src');p.load()}
  const s=study.value,t=takes[track.value],pair=[baseline(s),s];
+ setupPiece(t);
  if(coin())pair.reverse();
  x=coin()?'A':'B';
  names=Object.fromEntries(['A','B'].map((k,i)=>[k,pair[i]===s?studies[s][1]:baseName(s)]));
- const level=Math.min(...pair.map(k=>t[k].lufs));
- active=guess=prefer='';heard=new Set();revealed=false;players={};
+ const level=Math.min(...pair.map(k=>recording(t,k).lufs));
+ active=guess=prefer=real='';heard=new Set();revealed=false;players={};
  for(const k of ['A','B','X']){
-  const v=t[pair[(k==='X'?x:k)==='A'?0:1]];
+  const v=recording(t,pair[(k==='X'?x:k)==='A'?0:1]);
   const p=new Audio();
   players[k]=p;p.preload='auto';p.gain=10**((level-v.lufs)/20);
   p.src=v.url.split('/').map(encodeURIComponent).join('/');
@@ -188,14 +239,14 @@ function start(){
 }
 const current=()=>players[active];
 volume.oninput=()=>Object.values(players).forEach(p=>p.volume=p.gain*Number(volume.value));
-function clock(t){seek.value=t;$('#clock').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:19'}
+function clock(t){seek.value=t;$('#clock').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:'+Math.floor(Number(seek.max))}
 function jump(t){if(current())current().currentTime=t;clock(t)}
 seek.oninput=()=>jump(Number(seek.value));
 all('[data-at]').forEach(el=>el.onclick=()=>jump(Number(el.dataset.at)));
 function play(k){
  const t=current()?.currentTime??Number(seek.value);
  current()?.pause();active=k;
- const p=current();p.currentTime=t>=19?0:t;
+ const p=current();p.currentTime=t>=Number(seek.max)?0:t;
  p.play().catch(e=>{if(current()===p&&e.name!=='AbortError'){state();alert('The recording could not play. Reopen the listening room and try again.')}});
  state();
 }
@@ -205,6 +256,7 @@ all('[data-source]').forEach(el=>el.onclick=()=>{
 });
 pause.onclick=()=>{if(current().paused)play(active);else{current().pause();state()}};
 all('[data-guess]').forEach(el=>el.onclick=()=>{guess=el.dataset.guess;state()});
+all('[data-real]').forEach(el=>el.onclick=()=>{real=real===el.dataset.real?'':el.dataset.real;state()});
 all('[data-prefer]').forEach(el=>el.onclick=()=>{prefer=el.dataset.prefer;state()});
 function state(){
  const running=active&&!current().paused;
@@ -214,11 +266,11 @@ function state(){
   el.setAttribute('aria-pressed',k===active);
   el.textContent=(running?(active===k?'Pause ':'Switch '):'Play ')+k;
  }
- for(const key of ['guess','prefer'])for(const el of all('[data-'+key+']'))
-  el.setAttribute('aria-pressed',el.dataset[key]===(key==='guess'?guess:prefer));
+ for(const key of ['guess','prefer','real'])for(const el of all('[data-'+key+']'))
+  el.setAttribute('aria-pressed',el.dataset[key]===({guess,prefer,real}[key]));
  const missing=['A','B','X'].filter(k=>!heard.has(k));
  $('#prompt').textContent=missing.length?'Listen to '+missing.join(', ')+'. X is a copy of A or B.':
-  !guess||!prefer?'Choose both answers.':'Ready to reveal.';
+  !guess||!prefer?'Choose X and a preference.':'Ready to reveal.';
  $('#reveal').disabled=!!missing.length||!guess||!prefer||revealed;
 }
 function draw(){
@@ -239,7 +291,7 @@ function draw(){
  }
  for(const k of ['A','B']){
   const s=study.value;
-  const series=takes[track.value][names[k]===baseName(s)?baseline(s):s].decay;
+  const series=recording(takes[track.value],names[k]===baseName(s)?baseline(s):s).decay;
   g.lineWidth=2;g.strokeStyle=k==='A'?'#9be6c7':'#eceef0';
   g.setLineDash(k==='A'?[]:[5,4]);g.beginPath();
   series.forEach((v,i)=>g.lineTo(t((i+.5)*.05-1),y(v)));g.stroke();
@@ -268,19 +320,23 @@ function results(){
   const title=document.createElement('b');
   title.textContent=studies[s][0]+' · '+correct+' correct from '+n+' guesses · '+(entries.length-n)+' unsure';
   const prefs=[baseName(s),studies[s][1],'Neither'].map(name=>name+' '+entries.filter(e=>e.preference===name).length);
-  block.append(title,document.createElement('br'),'Preferred '+prefs.join('  /  '));$('#tally').append(block);
+  block.append(title,document.createElement('br'),'Preferred '+prefs.join('  /  '));if(Object.hasOwn(concerts,s)){
+   const counts=[baseName(s),studies[s][1],'Tie'].map(name=>name+' '+entries.filter(e=>e.realism===name).length);
+   block.append(document.createElement('br'),'More lifelike · '+counts.join(' / '));
+  }
+  $('#tally').append(block);
  }
- for(const e of [...log].reverse())row('#history',[e.label,studies[e.study][0],e.guess,e.x,e.preference]);
+ for(const e of [...log].reverse())row('#history',[e.label,studies[e.study]?.[0]||e.study,e.guess,e.x,e.preference,e.realism||'—']);
 }
 $('#reveal').onclick=()=>{
  revealed=true;state();
  const s=study.value,t=takes[track.value];
- const entry={time:new Date().toISOString(),study:s,track:track.value,label:t.label,...names,x,guess,preference:names[prefer]||'Neither'};
+ const entry={time:new Date().toISOString(),study:s,track:track.value,label:t.label,...names,x,guess,realism:names[real]||(real?'Tie':null),preference:names[prefer]||'Neither'};
  log.push(entry);
  try{localStorage.setItem(storage,JSON.stringify(log))}catch{stored=false}
  results();
  $('#ballot').hidden=true;$('#answer').hidden=false;
- $('#verdict').textContent=(guess==='?'?'Unsure':guess===x?'Correct':'Different')+' · X was '+x+' · Preferred '+entry.preference;
+ $('#verdict').textContent=(guess==='?'?'Unsure':guess===x?'Correct':'Different')+' · X was '+x+' · Preferred '+entry.preference+(real?' · More lifelike · '+entry.realism:'');
  $('#detail').textContent='A — '+names.A+'   /   B — '+names.B;draw();
 };
 $('#save').onclick=()=>{
@@ -289,7 +345,13 @@ $('#save').onclick=()=>{
  a.download='aristide-listening.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 };
 const total=Object.keys(studies).reduce((n,s)=>n+eligible(s).length,0);
-$('#summary').textContent=total+' blind pairs across 32 registrations. All 32 repeat renders matched byte for byte. The swell study changed '+eligible('expression').length+' registrations. GrandOrgue contributed '+eligible('go').length+' matched performances.';
+$('#concertReport').hidden=!music.length;
+for(const id of music){
+ const t=takes[id],button=document.createElement('button');
+ button.textContent=t.label;button.onclick=()=>{study.value='concert';select(id);show('listen')};
+ row('#pieces',['',t.notes,t.duration.toFixed(1)+' s',t.organ]).cells[0].append(button);
+}
+$('#summary').textContent=total+' blind pairs across '+music.length+' pieces and 32 diagnostic registrations. All 32 repeat renders matched byte for byte. The swell study changed '+eligible('expression').length+' registrations. GrandOrgue contributed '+eligible('go').length+' diagnostic recordings and '+music.length+' music excerpts.';
 function report(){
  const s=explore.value,base=baseline(s);
  $('#definition').textContent=studies[s][1]+' minus '+baseName(s)+'. '+studies[s][2];

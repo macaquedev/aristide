@@ -10,6 +10,7 @@ from statistics import median
 
 from controls import audit
 from measure import ROOT, STUDIES, blocks, db, read
+from music import build_music
 from score import pack
 
 
@@ -110,6 +111,7 @@ def build():
                 ),
             ]
         )
+    build_music(data, files)
     model = json.dumps(
         {
             "takes": data,
