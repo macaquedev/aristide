@@ -61,6 +61,13 @@ settings. Imported organs and samples remain untouched; customisation lives in l
   explanatory prose. Use short labels, group related controls, and keep help
   contextual. Apply this to design studies as well as connected screens
   (Alex, 2026-09-22).
+- Every button must have a clear purpose and perform its advertised action
+  (Alex, 2026-12-17). Omit unfinished controls, including placeholders that
+  only announce a future feature. Disable a working action when its current
+  prerequisites are missing, as with Undo before the first edit. In a labelled
+  prototype, each button must still perform its intended prototype action.
+  Exercise each new or changed button and verify the outcome in a focused
+  interaction test. Check the resulting state, navigation or musical effect.
 - Keep prototype behaviour distinct from connected functionality. Record backend
   gaps, incomplete requirements and validation in a progress note. Never present
   dummy controls, fake progress or an unimplemented feature as working.
