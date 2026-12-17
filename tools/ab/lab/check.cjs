@@ -27,6 +27,33 @@ const url=process.argv[2]||pathToFileURL('reference/index.html').href;
    }
    await p.click('#next');
    assert(await p.evaluate(()=>track.value===music[0]));
+   if(await p.locator('#study option[value=blend]').count()){
+    for(const name of ['blend','slow']){
+     await p.selectOption('#study',name);
+     const ids=await p.evaluate(()=>eligible(study.value));
+     assert.equal(ids.length,name==='slow'?2:6);
+     for(const id of ids){
+      await p.selectOption('#track',id);
+      await p.waitForFunction(()=>players.A.duration===Number(seek.max)&&players.B.duration===Number(seek.max));
+      assert(await p.evaluate(()=>['A','B'].every(k=>players[k].src.endsWith('Tight.wav')===(names[k]==='Tighter tuning'))));
+      if(id==='music0'||id==='music6'){
+       await p.getByRole('button',{name:'High D',exact:true}).tap();
+       assert(await p.evaluate(()=>Math.abs(Number(seek.value)-(track.value==='music0' ? 0.95 : 1.8)*(study.value==='slow'?2:1))<.01));
+      }
+      await p.locator('[data-at]').last().tap();
+      assert(await p.evaluate(()=>Math.abs(Number(seek.value)-Number(seek.max)+7)<.01));
+     }
+    }
+   }
+   if(await p.locator('#study option[value=release]').count()){
+    await p.selectOption('#study','release');
+    for(const id of await p.evaluate(()=>music)){
+     await p.selectOption('#track',id);
+     await p.waitForFunction(()=>players.A.duration===Number(seek.max)&&players.B.duration===Number(seek.max));
+     assert(await p.evaluate(()=>['A','B'].every(k=>players[k].src.endsWith(names[k]==='Recorded pitch'?'-Unbent.wav':'-Still.wav'))));
+    }
+    await p.click('#next');
+   }
    for(const name of ['space','pressure','colour','concert']){
     await p.selectOption('#study',name);
     assert(await p.evaluate(()=>players.A.src!==players.B.src&&track.value===music[0]));

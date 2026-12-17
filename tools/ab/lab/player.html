@@ -105,7 +105,7 @@ nav a,.cues button,select{font-size:14px}
 <h1>What changed?</h1>
 <p id="summary"></p>
 <div id="concertReport" hidden><h2>Performance excerpts</h2>
-<p>Open a piece to compare engines. For a different question, choose room, wind or voicing in Listen. The optional realism vote is separate from your preference.</p>
+<p>Open a piece to compare engines. Use Comparison in Listen to isolate individual changes. The optional realism vote is separate from your preference.</p>
 <div class="scroll"><table><thead><tr><th>Piece</th><th>Notes</th><th>Duration</th><th>MIDI credit</th></tr></thead><tbody id="pieces"></tbody></table></div>
 <p>These are re-registrations for the demo organ. The two players receive the same key events with the original timing rounded to milliseconds. Out-of-compass notes, controller data and synthesizer programming are omitted. Only Widor is sequenced. Open Registration and performance for recordings of the same works by other players.</p>
 <h2>Single stops and division ensembles</h2></div>
@@ -137,6 +137,13 @@ const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 const music=Object.keys(takes).filter(id=>id.startsWith('music'));
 const concerts={
  concert:['Music · Aristide vs GrandOrgue','GrandOrgue','Follow the bass under the manuals. Can you still hear each line?'],
+ ...(music.length&&music.every(id=>takes[id].blend)?{
+  blend:['Music · Pipe tuning','Tighter tuning','Both are Aristide. Listen to the pitch of the fast notes as the ranks play together.'],
+  slow:['Music · Pipe tuning at half tempo','Tighter tuning','Same tuning test with twice as much time between key events. The pipes speak at normal speed.']
+ }:{}),
+ ...(music.length&&music.every(id=>takes[id].release)?{
+  release:['Music · Release pitch','Recorded pitch','Both are Aristide with steady wind. Listen to the notes fading underneath the next chord.']
+ }:{}),
  space:['Music · Room','Nave','Compare the space between notes and the final release.'],
  pressure:['Music · Wind','Steady supply','Listen for changes under the loudest chords as the wind demand rises.'],
  colour:['Music · Voicing','Softer treble','Listen for how the upper ranks blend with the rest of the organ.']
@@ -152,10 +159,17 @@ const studies={
  still:['Steady wind','Steady supply','Pressure sag and flow noise are off in one take. Compare the sustained notes.'],
  pitch:['Pitch filter','Fine filter','Finer filter steps near unison. Try a bright stop. Unsure is a valid answer.']
 };
-const baseline=s=>['go','concert'].includes(s)?'still':'original';
-const baseName=s=>baseline(s)==='still'?'Aristide · steady wind':'Aristide · original';
-const eligible=s=>Object.hasOwn(concerts,s)?music:Object.keys(takes).filter(i=>!music.includes(i)&&takes[i][s]&&!takes[i][s].same);
+const baseline=s=>s==='slow'?'slowBase':['go','concert','release','blend'].includes(s)?'still':'original';
+function baseName(s){
+ if(s==='release')return 'Added pitch drop';
+ if(s==='blend'||s==='slow')return 'Original tuning';
+ return baseline(s)==='still'?'Aristide · steady wind':'Aristide · original';
+}
 const recording=(t,s)=>t[s==='pressure'?'still':s];
+function eligible(s){
+ if(Object.hasOwn(concerts,s))return music.filter(i=>recording(takes[i],s));
+ return Object.keys(takes).filter(i=>!music.includes(i)&&takes[i][s]&&!takes[i][s].same);
+}
 const study=$('#study'), track=$('#track'), explore=$('#explore');
 for(const [id,[name]] of Object.entries(studies)){
  study.add(new Option(name,id));
@@ -184,14 +198,17 @@ let players={},names,active,heard,guess,prefer,real,x,revealed;
 const soloCues=all('[data-at]').map(el=>[el.textContent,Number(el.dataset.at)]);
 function setupPiece(t){
  const isMusic=!!t.duration;
- seek.max=t.duration||19;
+ const slow=study.value==='slow';
+ seek.max=slow?t.slowDuration:t.duration||19;
  $('#programme').hidden=$('#realism').hidden=!isMusic;
  $('#programme').open=false;
  $('#what').textContent=isMusic?'Piece':'Registration';
  $('#next').textContent=isMusic?'Next piece':'Next registration';
  all('[data-at]').forEach((el,i)=>{
-  const [title,at]=(t.cues||soloCues)[i];
-  el.textContent=title;el.dataset.at=at;
+  // Start a little before the repeated D, including its lead-in at either tempo.
+  const focus={music0:.95,music6:1.8}[track.value];
+  const [title,at]=i===1&&focus&&(slow||study.value==='blend')?['High D',focus]:(t.cues||soloCues)[i];
+  el.textContent=title;el.dataset.at=slow?2*at+(i===4?1:0):at;
  });
  if(!isMusic)return;
  $('#stops').textContent=t.registration;
@@ -239,7 +256,8 @@ function start(){
 }
 const current=()=>players[active];
 volume.oninput=()=>Object.values(players).forEach(p=>p.volume=p.gain*Number(volume.value));
-function clock(t){seek.value=t;$('#clock').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:'+Math.floor(Number(seek.max))}
+const timeLabel=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function clock(t){seek.value=t;$('#clock').textContent=timeLabel(t)+' / '+timeLabel(Number(seek.max))}
 function jump(t){if(current())current().currentTime=t;clock(t)}
 seek.oninput=()=>jump(Number(seek.value));
 all('[data-at]').forEach(el=>el.onclick=()=>jump(Number(el.dataset.at)));

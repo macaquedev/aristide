@@ -83,7 +83,15 @@ def build_music(data, files):
     if not (DIR / "program.json").exists():
         return
     rows = []
-    for piece in json.loads((DIR / "program.json").read_text()):
+    pieces = json.loads((DIR / "program.json").read_text())
+    sources = SOURCES.copy()
+    if any(DIR.glob("*-Unbent.wav")):
+        # A separate offline build renders these with just the embedded
+        # release bend disabled. Never offer a partial or silent experiment.
+        sources["release"] = "Unbent"
+    if any(DIR.glob("*-Tight.wav")):
+        sources["blend"] = "Tight"
+    for piece in pieces:
         i = piece["id"]
         frames = piece["duration"] * 48
         base = read(DIR / f"{i}-Still.wav", frames)
@@ -112,10 +120,31 @@ def build_music(data, files):
             "registration": registration,
             "notes": len(piece["events"]) // 2,
         }
-        for key, source in SOURCES.items():
+        versions = sources.copy()
+        if "blend" in sources and i in (0, 6):
+            versions.update(slowBase="Slow", slow="SlowTight")
+            track["slowDuration"] = (piece["release"] * 2 + 6000) / 1000
+        for key, source in versions.items():
             path = DIR / f"{i}-{source}.wav"
-            y = read(path, frames)
+            length = (
+                (piece["release"] * 2 + 6000) * 48
+                if key in ("slow", "slowBase")
+                else frames
+            )
+            y = read(path, length)
+            if key == "blend":
+                assert not np.array_equal(y, base)
+            if key == "slow":
+                assert not np.array_equal(y, read(DIR / f"{i}-Slow.wav", length))
             assert np.max(abs(y)) < 1 and np.mean(y * y) > 1e-5
+            if key == "release":
+                # Independent WAV gain normalisation can scale the entire take.
+                # Recover that scale before testing the common attack.
+                first_up = next(t for t, _, _, down in piece["events"] if not down)
+                n = first_up * 48
+                gain = np.sum(y[:n] * base[:n]) / np.sum(base[:n] ** 2)
+                assert np.max(abs(y[:n] - base[:n] * gain)) < 5e-7, path
+                assert np.max(abs(y[n:] - base[n:] * gain)) > 1e-4, path
             lufs, peak = loudness(path)
             assert np.isfinite(lufs) and peak < 0
             url = path.relative_to(ROOT).as_posix()
@@ -132,7 +161,7 @@ def build_music(data, files):
                     "piece": piece["title"],
                     "source": source,
                     "notes": track["notes"],
-                    "seconds": track["duration"],
+                    "seconds": length / RATE,
                     "lufs": lufs,
                     "true_peak": peak,
                     "offset_ms": timing[0] if key == "concert" else 0,

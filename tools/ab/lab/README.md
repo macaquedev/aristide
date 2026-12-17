@@ -166,3 +166,54 @@ playlist. Check channel 1 pedal, 2 first manual and 3 second manual
 in the private session. Capture 600 ms before and after the MIDI file.
 Rebuild report.py and the listening room as above. Omitting the music
 directory keeps the diagnostic-only build available.
+
+### Isolating the pitch of the recorded release
+
+The optional **Music · Release pitch** pair uses two steady-wind
+Aristide renders. The normal one lowers pitch after key-up when the
+source has an embedded release and a measured period. The other leaves
+the recorded bend alone. Both retain the playback transpositions of the
+demo organ, release alignment, decay compensation and release timing.
+Separate external release files use a different path in the engine.
+
+To repeat the experiment, use a disposable source copy at the same
+revision as the baseline with its own target directory. Copy the programme
+and playlist into that tree and link the local testsets. In the copy only,
+set the local `cents` in `arm_release_bend` to `0.0` and restrict the
+`render_repertoire` loop to `[Study::Still]`. Run the release test above.
+Copy its six `N-Still.wav` files into the original music directory as
+`N-Unbent.wav`. Rebuild the report and restart the listening room.
+No MIDI or raw GrandOrgue recapture is needed.
+
+If any unbent files are present, the builder requires all six. It checks
+that the two recordings agree up to the first key release after compensating
+for their different WAV export gains, then verifies that they diverge. The
+blind player matches integrated loudness, as for the other comparisons.
+
+### Testing pitch during fast playing
+
+**Music · Pipe tuning** compares steady wind in both versions. Both use
+the normal release treatment. The experiment applies the same rule to
+all ranks in these six excerpts. It moves each declared pitch offset
+75% of the way toward +13 cents relative to that pipe's own nominal
+frequency. This centre is specific to the demo (median declared offset
+12.92 cents over the sampled note starts). It is not a general tuning
+recommendation. Existing octave and mutation relationships still come
+from the organ definition.
+
+To reproduce in a disposable copy start with the unchanged engine,
+restrict the repertoire loop to Study::Still, and insert these lines
+just before `send(start.command())?` in audition.rs.
+
+```rust
+let shift = 0.75 * (13.0 - start.spec.home_cents as f64);
+start.spec.rate *= aristide_model::units::cents_to_ratio(shift) as f32;
+```
+
+Collect the results as `N-Tight.wav` under the local music directory.
+For pieces 0 and 6 also render both conditions at half tempo by
+doubling every event timestamp in the iterator passed to render_events.
+Set the duration to `2 * piece.duration - 6000` ms so the post-roll stays
+six seconds. Keep the renderer and sample rates unchanged. Save as
+`N-Slow.wav` and `N-SlowTight.wav`. Rebuild as above. The lab requires
+all ten files if the tuning comparison is present.

@@ -4,6 +4,7 @@ Newest first. One entry per work session; keep entries factual and short.
 Milestones refer to DESIGN.md. Older UI entries are historical; the current
 implementation scope is described by the newest notes.
 
+- [2026-12-17 — pitch in fast passages and releases](progress/2026-12-17-release-pitch.md)
 - [2026-12-17 — listening to music](progress/2026-12-17-concert-listening.md)
 - [2026-12-17 — blind listening and reader measurements](progress/2026-12-17-blind-listening.md)
 - [2026-12-17 — standalone browser listening room](progress/2026-12-17-listening-room.md)
