@@ -246,3 +246,67 @@ The unit is a sample file, including alternate takes and split keys.
 A cue marks the sample editor's transition. The measurement cannot tell
 whether that point coincided with the physical key lift, whether a file
 was edited, or whether the tone and decay sound natural in the room.
+
+## Short-note release experiment
+
+Run from the repository root with NumPy, SciPy, symlink support and the
+Bygdsiljum, Jukkasjärvi NC and Piteå MHS sets at the paths in
+`release_fit.py`. Choose an unused output directory. Omit the
+`--widor` option to run just the isolated notes without the private score.
+
+```sh
+lab="$PWD/target/release-study"
+python3 tools/ab/lab/release_fit.py "$lab" prepare --widor reference/Lab/music/program.json
+ARISTIDE_RELEASE_LAB="$lab" cargo test --locked --release -p aristide-server --lib render_release_pairs -- --ignored --nocapture
+python3 tools/ab/lab/release_fit.py "$lab" fit
+python3 tools/ab/lab/release_fit.py "$lab" test
+```
+
+The ignored renderer uses the organ's own tuning reference and fixed gain.
+It renders normal release selection and a second pass with separate releases
+removed in memory. Bygdsiljum needs Y/N tremulant flags in a local fixture
+copy. The originals stay intact. Training reads only Jukkasjärvi and
+Bygdsiljum. Testing reads the frozen model and Piteå.
+
+With the Widor option, A.wav uses dedicated releases, B.wav uses the current
+embedded-tail processing and C.wav adds the fitted gain to B per note before
+mixing. These three files sum isolated performances, so repeated notes
+can have different attack history from a continuous render. The separate
+original.wav and longer.wav use continuous engine playback with dedicated
+releases. Only key-up timing changes. Files here are at measurement gain.
+The local web comparisons match each clip to −23 LUFS.
+
+### Results on 17 December 2026
+
+Each organ played 15 keys at 50, 90 and 130 ms holds. The fit uses the
+median level difference near six times after release for each hold,
+averaged across the training organs, bounded to ±6 dB and interpolated
+in time and hold length. Gain returns to unity at 700 ms. The correction
+is applied to the whole registration for one note. It has no access to
+individual pipe signals or phase.
+
+Mean absolute level error in 20 ms stereo RMS windows during the first
+420 ms after key-up, keeping windows within 45 dB of the last 40 ms
+before key-up on the reference. Each note has equal weight.
+
+| Registration | Current | Fitted | Closer with fit |
+|---|---:|---:|---:|
+| Jukkasjärvi NC, training | 3.715 dB | 2.497 dB | 37/45 |
+| Bygdsiljum, training | 2.831 dB | 1.858 dB | 40/45 |
+| Piteå, held out | 2.568 dB | 3.386 dB | 8/45 |
+| Piteå, Widor notes | 1.917 dB | 3.347 dB | 6/56 |
+
+The gain correction failed to transfer. For example, 300–420 ms after
+a 90 ms note, the dedicated take was typically 6.8 dB louder than the
+current simulation on Jukkasjärvi and 2.7 dB louder on Bygdsiljum.
+On Piteå it was 1.9 dB quieter. Keep the model offline. All three organs
+share a producer. These numbers measure envelope similarity to the
+engine playing a dedicated take. They cannot establish perceived quality
+or fidelity to an independent performance in the building.
+
+The first 40 notes of Widor had a median key-up gap of 69 ms. Holding
+each until 23 ms before the next attack, capped at 120 ms total, reduced
+that median to 23 ms. In the continuous render, the median level drop
+from the final 25 ms of the original hold to the 15 ms before the next
+attack fell from 2.43 dB to 0.50 dB. This isolates a possible contributor
+to the perceived cutoffs. It does not rule out a release splice problem.

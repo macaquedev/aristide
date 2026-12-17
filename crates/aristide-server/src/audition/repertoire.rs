@@ -254,22 +254,34 @@ struct Recital {
 #[test]
 #[ignore = "requires local recital instruments and performance manifest"]
 fn render_recital() -> Result<()> {
-    recital(false)
+    recital(false, None)
 }
 
 #[test]
 #[ignore = "requires Bureå, Piteå and the local Widor performance"]
 fn render_direct_widor() -> Result<()> {
-    recital(true)
+    recital(true, None)
 }
 
-fn recital(direct: bool) -> Result<()> {
+#[test]
+#[ignore = "requires local paired release fixtures from tools/ab/lab/release_fit.py"]
+fn render_release_pairs() -> Result<()> {
+    let dir = PathBuf::from(std::env::var("ARISTIDE_RELEASE_LAB")?);
+    recital(false, Some(dir))
+}
+
+fn recital(direct: bool, lab: Option<PathBuf>) -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let dir = root.join("reference/Lab/music");
+    let paired = lab.is_some();
+    let dir = lab.unwrap_or_else(|| root.join("reference/Lab/music"));
+    let manifest = if paired {
+        dir.join("recital.json")
+    } else {
+        root.join("tools/listen/recital.json")
+    };
     let program: Vec<Piece> = serde_json::from_slice(&fs::read(dir.join("program.json"))?)?;
-    let score: Vec<Recital> =
-        serde_json::from_slice(&fs::read(root.join("tools/listen/recital.json"))?)?;
-    let take = std::env::var("TAKE").ok();
+    let score: Vec<Recital> = serde_json::from_slice(&fs::read(manifest)?)?;
+    let take = if paired { None } else { std::env::var("TAKE").ok() };
     let mut rendered = 0;
     for item in score {
         if direct && item.piece != 6 {
@@ -320,6 +332,14 @@ fn recital(direct: bool) -> Result<()> {
             }
         }
         organ.ranks.retain(|r| ranks.contains(&r.id));
+        if paired && item.output.ends_with("-long") {
+            // Remove the separate takes only in this in-memory copy.
+            for pipe in organ.ranks.iter_mut().flat_map(|r| &mut r.pipes) {
+                if let aristide_model::PipeSource::Sampled { releases, .. } = &mut pipe.source {
+                    releases.clear();
+                }
+            }
+        }
         let loaded = crate::bank::build(&organ, RATE as f32, 16, None)?;
         ensure!(
             loaded.skipped.is_empty(),
@@ -330,7 +350,7 @@ fn recital(direct: bool) -> Result<()> {
         console.set_attack_options(loaded.attack_options);
         console.set_home(loaded.home.map(Arc::new));
         console.set_noises(false, 0.);
-        if direct {
+        if direct || paired {
             // The standalone console starts at A440. Install its native
             // reference explicitly for both sides of this comparison.
             let mut tuning = console.tuning();
@@ -409,7 +429,13 @@ fn recital(direct: bool) -> Result<()> {
                 )?
             };
 
-            let gain = level(&audio)?.context("silent performance")?;
+            // Preserve the relative level of the paired recordings.
+            let gain = if paired {
+                ensure!(audio.iter().all(|x| x.abs() < 1.), "clipped release probe");
+                1.
+            } else {
+                level(&audio)?.context("silent performance")?
+            };
             wav(
                 &dir.join(format!("{}{suffix}.wav", item.output)),
                 &audio,
