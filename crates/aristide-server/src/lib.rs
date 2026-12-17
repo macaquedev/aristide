@@ -95,9 +95,12 @@ fn parse_args() -> Result<Args> {
                 args.study = Some(match iter.next().as_deref() {
                     Some("action") => audition::Study::Action,
                     Some("wind") => audition::Study::Wind,
+                    Some("still") => audition::Study::Still,
+                    Some("voicing") => audition::Study::Voicing,
+                    Some("expression") => audition::Study::Expression,
                     Some("room") => audition::Study::Room,
                     Some("pitch") => audition::Study::Pitch,
-                    _ => anyhow::bail!("choose --study action, wind, room or pitch"),
+                    _ => anyhow::bail!("choose --study action, wind, still, voicing, expression, room or pitch"),
                 });
             }
             "--audition" => {

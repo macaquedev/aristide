@@ -141,6 +141,9 @@ Repeat an export with a different destination and one optional study.
 | Study | What changes |
 |---|---|
 | `action` | Ranks share a small key-dependent opening and closing delay, with less random timing spread at release. |
+| `still` | Disable pressure sag and flow noise for a steady supply. |
+| `voicing` | Cut each pipe’s treble shelf by 3 dB. |
+| `expression` | Move the manual’s existing swell boxes through the phrases. Unenclosed pipes are unchanged. |
 | `wind` | A smaller supply, longer attack demand and more variation in flow use the existing wind model. An explicitly disabled pressure sag stays off. |
 | `room` | Four stereo groups in an illustrative rectangular nave replace configured routing and extra reverb. Reverberation already in the recordings remains. |
 | `pitch` | A more expensive filter bank keeps small detunings around unison on the same filter and narrows the steps above it. |

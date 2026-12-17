@@ -17,6 +17,9 @@ pub(super) enum Study {
     Original,
     Action,
     Wind,
+    Still,
+    Voicing,
+    Expression,
     Room,
     Pitch,
 }
@@ -104,6 +107,22 @@ fn render(
         }
         frame = next;
         console.set_score_time(origin + Duration::from_millis(ms as u64));
+        if study == Study::Expression && on {
+            // Pedal targets line up with the first note of each phrase.
+            // Moving an open box to the same target is idempotent on chords.
+            let target = match ms {
+                100 | 6700 => Some(20),
+                2150 | 7850 => Some(65),
+                3300 | 9000 => Some(127),
+                10150 => Some(32),
+                _ => None,
+            };
+            if let Some(value) = target {
+                for (enclosure, position) in console.expression_manual(manual, value) {
+                    send(Command::SetEnclosurePosition { enclosure, position })?;
+                }
+            }
+        }
         let (stops, starts, later) = if on {
             let (starts, stops) = console.note_on_manual(manual, key, 100);
             (stops, starts, Vec::new())
@@ -117,6 +136,10 @@ fn render(
             if study == Study::Room {
                 // Alternating sides by key, rear and front by wind group.
                 start.spec.bus = (key % 2) as u8 + 2 * (start.spec.group % 2);
+            }
+            if study == Study::Voicing {
+                // One consistent three-decibel cut on each pipe's own shelf.
+                start.spec.voicing_tilt *= 10.0f32.powf(-3.0 / 20.0);
             }
             send(start.command())?;
         }
@@ -272,7 +295,12 @@ pub(super) fn export(
                 if study == Study::Pitch {
                     engine.use_fine_resampling();
                 }
-                let wind = if study == Study::Wind {
+                let wind = if study == Study::Still {
+                    let mut w = set.wind.unwrap_or_default();
+                    w.sag_depth = 0.;
+                    w.flow_noise = 0.;
+                    Some(w)
+                } else if study == Study::Wind {
                     // Less damping and a smaller wind supply for the same
                     // demand. Keep the source pitch and voicing exponents.
                     let mut w = set.wind.unwrap_or_default();
