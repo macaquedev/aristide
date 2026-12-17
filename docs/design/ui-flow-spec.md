@@ -1,22 +1,104 @@
 # Aristide UI and flow spec
 
-21 Sept 2026 · @Alex
+21 Sept 2026 · @Alex · Project model agreed 17 Dec 2026
 
 ## Purpose and users
 
-Aristide is a virtual pipe organ app that replaces GrandOrgue and Hauptwerk: it opens their organs, is friendly to a newcomer, and lets any organ be rebuilt into any kind of sound machine. The model is the Orgelpark in Amsterdam. Anything possible there is the minimum Aristide should allow.
+**An Orgelpark in every room.** Someone with a laptop should be able to
+practise Bach, build an instrument from several organs or compose for pipes
+distributed through a virtual cathedral. The Orgelpark in Amsterdam is the
+reference for musical freedom.
 
-**First user:** an organist with a MIDI console at home who has hit the ceiling of GrandOrgue. Their complaint, in order: it can't do enough, then equally that it feels dated and sounds crude. Their first session is a migration, so first run is about finding existing organs and hardware, not a tutorial.
+These are design goals. The current engine can combine several sample sets
+into one instrument. Independent instruments in a project, general musical
+circuits and virtual acoustic spaces are design targets.
 
-**Two audiences, one app.** The newcomer wants to load an organ and play within two minutes without learning terminology. The experimenter wants to take the instrument apart. The design answer is that the playing surface looks conventional, and all the power sits one long-press beneath it.
+1. **Accessibility.** Reach a first sound within two minutes, with or without
+   MIDI hardware. Help migrating players find existing GrandOrgue and
+   unencrypted Hauptwerk organs and connect their keyboards.
+2. **Freedom.** Start with familiar organ conventions. Let musicians change
+   the relationships between keyboards, divisions, pipes and controls.
+3. **Musicality.** Offer everyday actions directly. Reveal musical operations
+   and then their underlying logic as the player asks for more detail.
+4. **Modularity.** Let people combine and reuse instruments, consoles, circuits
+   and acoustic environments independently of their equipment.
+5. **Openness.** Let musicians inspect, modify, automate and exchange their
+   work. Respect sample licences and preserve imported files.
 
 **Where it's used.** Mostly at the console, hands near the keys, often on a touchscreen. Also at a desk with mouse and keyboard. Users may have any number and size of screens. The reference case for design is one medium touchscreen. Everything must work by touch and by mouse.
 
 ## Core model
 
+### A project is what you open
+
+A project brings together instruments, sample sources, digital keyboards,
+connections, circuits, console layouts and virtual acoustic spaces. Each can
+occur more than once. A player can perform on several instruments at once.
+
+**Opening one organ stays simple.** Tap a GrandOrgue or unencrypted Hauptwerk
+organ in Library. Aristide creates a playable project automatically, with one
+instrument, its usual keyboard connections and a ready console. Go straight
+to Play without naming a project, choosing a template or learning about layers.
+
+**Adding an organ is a different action.** A player can keep a French organ
+and a baroque organ as independent instruments with their own registrations
+and tunings. They can also borrow a single rank for a stop in the French
+organ. Borrowing a rank does not require adding a second playable instrument.
+
+### What a key plays
+
+| Object | Musical role |
+|---|---|
+| Digital keyboard | Produces key presses and releases. A pedalboard is a keyboard. Touch, hardware, circuits or a sequencer can play it. |
+| Connection | Carries notes from a keyboard to a division. It can switch on and off, select notes, remap pitch or delay events. Familiar couplers are presets. |
+| Division | Groups stops that receive notes together. Its pipes retain their tuning whichever keyboard plays them. |
+| Instrument | Organises divisions, stops and their shared musical settings. It may draw on several sample sets. |
+| Digital console | Presents playable controls. Hiding or moving a control leaves its state, assignments and musical function intact. |
+
+Any keyboard can play several divisions, including across instruments.
+Several keyboards can play the same division. A division can also sit unused
+until a connection is enabled. The player can change connections while playing.
+
+For example, Keyboard I plays the Grand-Orgue directly and sends only its
+lowest held note to the Pédale. Keyboard II also plays the Grand-Orgue an
+octave higher. The player can switch off the automatic bass without changing
+either keyboard or the stops drawn on the Pédale.
+
+### Controls and circuits
+
+Every musical control works digitally even when no hardware is assigned.
+A physical control can drive several digital controls and vice versa.
+Support ranges, curves, inversion and feedback to capable devices. A player
+who replaces a physical keyboard can reassign it without rebuilding the
+musical connections.
+
+Give musical objects, events, actions and parameters stable addresses that
+survive renaming and rearrangement. The UI, circuits and external software
+operate on the same state and can observe changes. MIDI is one adapter.
+OSC and other integrations should also reach musical features directly.
+
+A musician can use an automatic bass preset, inspect its chain of operations
+or open the full circuit. All three views edit the same behaviour. Circuits
+can branch, merge, remember state and schedule events. Make them reusable
+and shareable with a few exposed controls. Aim to support musical experiments
+inside Aristide without requiring Max or any other external program.
+
+Keep musical logic, spatial relationships and acoustic modelling distinct.
+For example, a circuit can move a virtual rank, its position determines its
+distance from a listener, and the acoustic model determines what arrives
+there. Physical speaker assignments belong to the local setup.
+
+**Still open.** Decide how projects store or link reusable instruments, how
+to release held notes when connections change, and how to handle circuit
+feedback safely. Preserve existing TOML instruments and unrelated metadata.
+Specify migration before changing the file format. The project model leaves
+the editor layout, execution engine and third-party patch support open.
+
+### Stop rules
+
 **A stop is a programmable rule.** In a normal organ the rule is fixed: key N sounds pipe N of one rank. In Aristide a key press on a stop produces a set of voice events, each with a source pipe, pitch offset, time offset, level and output. A conventional stop is the one-voice case.
 
-Every advanced feature is this one idea:
+A stop rule can express the following behaviours.
 
 | Feature | How the rule expresses it |
 |---|---|
@@ -31,18 +113,16 @@ Every advanced feature is this one idea:
 
 **Stops are cheap.** Duplicating a stop shares its samples and costs no memory. A variation of a sound is a new stop, not a new setting somewhere else. This is what keeps combinations simple (see Combinations).
 
-**Stable names.** Every parameter has a stable address in the data model so that MIDI, OSC and later scripting can reach it.
-
 ## Control flow rules
 
 These seven rules apply on every screen and outrank any individual screen's design.
 
-1. **Play is home.** The app opens on Play. Every other screen is one tap from it and one tap back.
+1. **Play is home.** Opening a project lands on Play. Every other screen is one tap from it and one tap back.
 2. **Everything is editable, always.** There is no lock and no perform or edit mode (Alex, 23 Sept 2026, replacing the padlock). Tapping a stop draws it; long-press or right-click opens it. Setting pistons works as always.
 3. **You enter a stop's editor through the stop.** Long-press or right-click a stop to open it in Organ. At the console you open the thing you're pointing at and never navigate to it.
-4. **Sound never stops.** No screen change, sheet or edit interrupts audio. Only loading a different organ does.
+4. **Sound never stops.** No screen change, sheet or edit interrupts audio. Only replacing the active project may do so.
 5. **Sheets, not dialogs, for editing.** Editors and pickers slide in while the keys keep working. Modals are reserved for errors, destructive actions and decisions that block progress.
-6. **No save button.** The layer autosaves, undo is global and deep, and snapshots mark a version on purpose.
+6. **No save button.** The project and its layers autosave, undo is global and deep, and snapshots mark a version on purpose.
 7. **Every number behaves the same.** Drag to change, tap for a stepper, type if there's a keyboard, long-press to assign a control.
 
 ```mermaid
@@ -59,7 +139,7 @@ Play sits at the centre and every other panel returns to it.
 
 ## Screens and shell
 
-The whole app is five panels, one settings screen, a one-time first run, and three sheets.
+The current shell has five panels and a separate Settings screen. The flows below describe the single-instrument case. In a larger project, Organ and Tuning act on the selected instrument. Changing selection leaves the other instruments playing.
 
 | Screen | Purpose | How often seen |
 |---|---|---|
@@ -67,17 +147,17 @@ The whole app is five panels, one settings screen, a one-time first run, and thr
 | Organ | Edit this organ: its divisions, stops and couplers, and everything about each stop | Often |
 | Sound | Which speakers each division and stop plays through | Occasionally |
 | Tuning | The tuning stops share: whole organ and each division | Occasionally |
-| Library | Pick or import an organ or instrument | Start of session |
+| Library | Open a project, instrument or imported organ | Start of session |
 | Settings | Aristide itself: MIDI console, audio device, speaker groups, screens, appearance | Once, then rarely |
 | First run | Find organs, learn console, test sound | Once |
 
 **Organ settings and Aristide settings are separate (23 Sept 2026 · Alex).** Everything saved with one organ is reached from its own tab: Organ, Sound and Tuning. Everything about Aristide and the room, whatever organ is loaded, lives in Settings. Each setting has exactly one home: everything about one stop, including its pitch intervals and its own tuning, lives with the stop in Organ; Tuning holds only what stops share. Tabs stay flat in the top bar while there are few enough to fit.
 
-Sheets that slide over any panel: source picker (choose a rank from any loaded organ), assign control (MIDI-learn or LFO for any number), snapshots (saved versions of the instrument).
+Sheets that slide over any panel: source picker (choose a rank from any loaded organ), assign control (MIDI-learn or LFO for any number), snapshots (saved versions of the project).
 
 A new feature should become a row, column or sheet in an existing panel before it becomes a new screen.
 
-**Top bar, identical everywhere, left to right:** instrument name, panel tabs (Play, Organ, Sound, Tuning, Library), undo, CPU and memory readout, Panic, Settings.
+**Top bar, identical everywhere, left to right:** project name (defaults to the organ name), panel tabs (Play, Organ, Sound, Tuning, Library), undo, CPU and memory readout, Panic, Settings.
 
 **Panels and screens.** Each panel can be sent to any screen. One small screen shows panels as tabs. Two jamb screens take a panel each. A large monitor shows several side by side, for example Play with Organ open beside it. On a small screen a sheet goes full-screen with a back arrow.
 
@@ -92,11 +172,11 @@ Target: sound within two minutes of first launch, with no settings dialog seen.
 3. **Test sound.** The audio device is chosen automatically and a test note plays. Change it only if it's wrong.
 4. **Pick an organ.** The Library shows what was found. Tap one, it loads, and the user lands in Play.
 
-Every day after: open the app and the Library appears. Nothing loads until an organ is chosen (Alex, 22 Sept 2026; this replaces restoring the last instrument).
+Every day after: open the app and the Library appears. Nothing loads until a project, instrument or organ is chosen (Alex, 22 Sept 2026; this replaces restoring the last instrument).
 
 ## Play
 
-Play is an abstract console: stops as large toggles grouped in one column per division, couplers beside them, pistons along the bottom.
+Play provides digital keyboards, expression and registration controls even without hardware. Players can hide controls they operate physically. The default registration layout uses stops as large toggles grouped in one column per division, couplers beside them, pistons along the bottom.
 
 - A stop is a rectangle with its name large and its pitch small. On is filled, off is outlined. Minimum target about 60 px, with a comfortable/compact density switch.
 - Layout comes from the organ definition, so an imported organ looks right with no effort. Stops can be dragged, and the arrangement is stored in the layer.
@@ -130,7 +210,7 @@ Organ edits this organ (23 Sept 2026 · Alex). The left side lists its divisions
 
 ### The stop editor (formerly Build)
 
-The stop editor edits one stop's rule. It is the only new interface idea in the app and deserves the most design iteration.
+The stop editor edits one stop's rule. Keep ordinary changes to sound, pitch, key range and level accessible without requiring the player to understand timelines.
 
 **Header:** stop name, the division it belongs to, a per-stop load figure (a twelve-voice stop uses twelve times the polyphony), and the stop's tuning: follow its division (shown, e.g. "Follows Great: ¼-comma meantone, A = 415"), or its own. The stop's own tuning, and each rank's for a mixture, is edited here and nowhere else.
 
@@ -257,11 +337,11 @@ The selected arrangement must handle these cases without moving the main control
 
 ## Library and loading
 
-The Library lists organs (imported, untouched) and instruments (organs plus a layer) as large cards with name, builder or location, size in memory, and last played.
+The Library lists projects, organs (imported, untouched) and instruments (organs plus a layer) as large cards with name, builder or location, size in memory, and last played.
 
-- Tap a card to load it. Add organs rescans or points at a folder.
+- Tap a card to open it. Distinguish opening a project from adding an instrument to the current one and from scanning a folder for organs.
 - New instrument from this organ creates an empty layer on top. Editing an organ for the first time does this automatically, so the user never has to understand layers to start.
-- Snapshots of an instrument are listed on its card.
+- Snapshots of a project are listed on its card.
 
 **While loading:** a progress bar with the organ's name, a rank count and a cancel button. Nothing else.
 
