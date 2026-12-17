@@ -56,7 +56,10 @@ without that section. An explicit `[wind]` table retains the historical
 defaults for omitted fields. To recreate the previous implicit sound, use
 `sag_cents = 3.0` and `flow_noise_percent = 2.0` in that table. Set both to
 zero for steady wind. Tremulants still work independently. The desktop
-wind editor remains to be built.
+wind editor remains to be built. Swell-box pressure, key-up timing and
+release shaping operate independently of these wind settings. See the
+[playback audit](docs/progress/2026-12-17-playback-audit.md) for measurements
+and the conditions under which each applies.
 
 **Recording pitch contract (2026-09-06, user-requested rebuild):** recording pitch,
 intended pipe pitch and authored playback transposition are separate control-side
