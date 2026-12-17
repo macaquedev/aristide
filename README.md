@@ -88,6 +88,34 @@ The server requires an audio output device for playback. Useful options:
 `--http-port 9669` chooses the API port, and `--record take.wav` records audio.
 Stop with Ctrl+C so the recording's WAV header is finalized.
 
+## Listen without playing
+
+Export separate stereo WAVs with no audio device, MIDI input or running app.
+
+```sh
+./target/release/aristide-server --audition Listening path/to/set.organ
+./target/release/aristide-server --audition Principals first.organ second.organ --stops "montre,prestant"
+```
+
+Choose a new output directory. Open `Listen.m3u8` in a music player or take
+individual files with you. Each organ loads separately. Each manual gets
+one take per matching musical stop and, for multiple matches, one ensemble
+of those stops. `Tracks.txt` lists the exact registrations, base keys, level
+adjustments, loader warnings and silent skips. The ensemble is a comparison
+of the selection. It can include unusual registrations.
+
+Every 19-second take starts with an exposed note. Repeats begin at 2.15 s,
+legato at 3.3 s and chords at 6.7 s. Listen to the room after 12.4 s.
+Exports use 48 kHz, 24-bit stereo PCM, a whole-track RMS target of −24 dBFS
+and an 80% peak cap. Loudness matching changes the relative level of solo
+stops. The original balance is preserved within an ensemble. The fixed
+MIDI passage may only partly sound on split or short-compass stops.
+
+The offline renderer loads one full organ into RAM at a time with 16-bit
+resident samples. Use sets that fit. It reads source and sidecar settings
+without opening your desktop session. Keep recordings local unless the
+sample licence permits sharing.
+
 ## Headless control
 
 The JSON API binds to `127.0.0.1:9669` by default. `/` returns 404; no web

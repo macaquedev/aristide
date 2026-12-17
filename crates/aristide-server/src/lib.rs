@@ -1,4 +1,5 @@
 mod audio;
+mod audition;
 mod bank;
 mod bindings;
 mod cache;
@@ -45,6 +46,7 @@ struct Args {
     /// Case-insensitive substrings choosing which stops to draw.
     stops: Vec<String>,
     list_stops: bool,
+    audition: Option<PathBuf>,
     master_gain: Option<f32>,
     /// Local JSON control API port.
     http_port: u16,
@@ -62,6 +64,7 @@ impl Default for Args {
             sets: Vec::new(),
             stops: Vec::new(),
             list_stops: false,
+            audition: None,
             master_gain: None,
             http_port: 9669,
             buffer_frames: 512,
@@ -86,6 +89,9 @@ fn parse_args() -> Result<Args> {
                     .map(|s| s.trim().to_lowercase())
                     .filter(|s| !s.is_empty()),
             ),
+            "--audition" => {
+                args.audition = Some(iter.next().context("--audition needs a new directory")?.into());
+            }
             "--list-stops" => args.list_stops = true,
             "--gain" => {
                 args.master_gain = Some(
@@ -181,7 +187,13 @@ fn select_audio_config(args: &Args) -> Result<(cpal::Device, cpal::StreamConfig,
 
 pub fn run_cli() -> Result<()> {
     let _ = tracing_subscriber::fmt::try_init();
-    run_server(parse_args()?, None)
+    let args = parse_args()?;
+    if let Some(dir) = &args.audition {
+        anyhow::ensure!(!args.list_stops && !args.safe && args.record.is_none() && args.master_gain.is_none(),
+            "use --audition DIR with organ paths and optional --stops only");
+        return audition::export(dir, &args.sets, &args.stops);
+    }
+    run_server(args, None)
 }
 
 /// The device-owning loop. Desktop hosts run this on a dedicated thread;

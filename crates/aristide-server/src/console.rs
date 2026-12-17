@@ -459,6 +459,7 @@ pub struct Console {
     /// When each held key went down — what decides whether a hold
     /// past key-up has started speaking yet.
     held_since: HashMap<(usize, u16), std::time::Instant>,
+    score_time: Option<std::time::Instant>,
     /// Per manual: the inclusive MIDI note range that manual answers to.
     /// Starts as the sample set's own compass and is widened to the
     /// player's keyboard (see `set_compass`) — a key outside it is
@@ -592,6 +593,28 @@ pub fn is_noise_stop(name: &str) -> bool {
 }
 
 impl Console {
+    fn now(&self) -> std::time::Instant {
+        self.score_time.unwrap_or_else(std::time::Instant::now)
+    }
+
+    /// Offline performance time drives re-attack selection and hold rules.
+    pub(crate) fn set_score_time(&mut self, time: std::time::Instant) {
+        self.score_time = Some(time);
+    }
+
+    /// A new engine has no handles or release history from the last take.
+    pub(crate) fn reset_take(&mut self) {
+        self.all_off();
+        self.held_since.clear();
+        self.last_released.clear();
+        self.last_pipe_voice.clear();
+        self.next_handle = 0;
+        self.rng = 0x2F6E2B1;
+        self.set_noises(false, 0.0);
+        self.set_crescendo(Vec::new());
+        self.cancel();
+    }
+
     pub fn new(
         organ: Organ,
         specs: HashMap<(RankId, u16), VoiceSpec>,
@@ -649,6 +672,7 @@ impl Console {
             stop_adjust: HashMap::new(),
             stop_rules: HashMap::new(),
             held_since: HashMap::new(),
+            score_time: None,
             last_pipe_voice: HashMap::new(),
             attack_options: HashMap::new(),
             last_released: HashMap::new(),
@@ -2503,7 +2527,7 @@ impl Console {
         let since_ms = self
             .last_released
             .get(&voice.key)
-            .map(|at| at.elapsed().as_millis().min(u128::from(u32::MAX)) as u32);
+            .map(|at| self.now().saturating_duration_since(*at).as_millis().min(u128::from(u32::MAX)) as u32);
         let eligible = |option: &crate::bank::AttackOption| {
             option.wave_tremulant.is_none_or(|wants| wants == trem_on)
                 && option.min_velocity <= velocity
@@ -2606,7 +2630,7 @@ impl Console {
             }
         }
         self.held_velocity.insert((manual_index, key), velocity);
-        self.held_since.insert((manual_index, key), std::time::Instant::now());
+        self.held_since.insert((manual_index, key), self.now());
         let mut starts = Vec::new();
         let mut held = Vec::new();
         for mut voice in self.voices_for_key(manual_index, key, None, Edge::Down) {
@@ -2653,7 +2677,7 @@ impl Console {
     ) -> (Vec<u64>, Vec<VoiceStart>, Vec<(u64, u32)>) {
         let velocity = self.held_velocity.remove(&(manual_index, key)).unwrap_or(127);
         self.held_since.remove(&(manual_index, key));
-        let now = std::time::Instant::now();
+        let now = self.now();
         let mut released = Vec::new();
         let mut later = Vec::new();
         for (_, held) in self
@@ -2731,7 +2755,7 @@ impl Console {
                         sample: voice.spec.sample,
                         group: voice.spec.group,
                         hold_frames: voice.hold_frames,
-                        speaks_at: std::time::Instant::now()
+                        speaks_at: self.now()
                             + std::time::Duration::from_secs_f32(
                                 voice.spec.delay_frames as f32 / self.device_rate.max(1.0),
                             ),
@@ -2758,7 +2782,7 @@ impl Console {
             self.speaking.remove(&at);
             // The re-attack clock: fast-repetition attack variants are
             // selected against how long ago the pipe stopped speaking.
-            self.last_released.insert(at, std::time::Instant::now());
+            self.last_released.insert(at, self.now());
             Some(handle)
         } else {
             None
@@ -4005,6 +4029,8 @@ mod tests {
         options.insert((RankId(1), 26u16), variants); // key 62
         console.set_attack_options(options);
 
+        let origin = std::time::Instant::now();
+        console.set_score_time(origin);
         // A first gentle press: nothing has released yet and the trem
         // is off, so only the plain attack qualifies.
         let (starts, _) = console.note_on_manual(0, 60, 64);
@@ -4016,6 +4042,12 @@ mod tests {
         // fast-repetition variant is more specific than the plain one.
         let (starts, _) = console.note_on_manual(0, 60, 64);
         assert_eq!(starts[0].spec.sample, 11, "re-attack within the window");
+        console.note_off_manual(0, 60);
+
+        // Advance score time without waiting for a minute of wall time.
+        console.set_score_time(origin + std::time::Duration::from_secs(61));
+        let (starts, _) = console.note_on_manual(0, 60, 64);
+        assert_eq!(starts[0].spec.sample, 0, "re-attack window expired");
         console.note_off_manual(0, 60);
 
         // A hard strike: the velocity bound outranks the window.
