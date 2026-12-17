@@ -170,15 +170,17 @@ directory keeps the diagnostic-only build available.
 ### Isolating the pitch of the recorded release
 
 The optional **Music · Release pitch** pair uses two steady-wind
-Aristide renders. The normal one lowers pitch after key-up when the
+Aristide renders from before the synthetic pitch drop was removed.
+The historical baseline lowers pitch after key-up when the
 source has an embedded release and a measured period. The other leaves
 the recorded bend alone. Both retain the playback transpositions of the
 demo organ, release alignment, decay compensation and release timing.
 Separate external release files use a different path in the engine.
 
-To repeat the experiment, use a disposable source copy at the same
-revision as the baseline with its own target directory. Copy the programme
-and playlist into that tree and link the local testsets. In the copy only,
+Current playback preserves the recorded pitch movement. To reproduce
+both historical sides, use a disposable checkout of `c00c3ae` with its own
+target directory. Copy the programme and playlist into that tree and link
+the local testsets. Render the baseline there. In the copy only,
 set the local `cents` in `arm_release_bend` to `0.0` and restrict the
 `render_repertoire` loop to `[Study::Still]`. Run the release test above.
 Copy its six `N-Still.wav` files into the original music directory as

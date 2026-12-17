@@ -6,8 +6,6 @@
 //! else, which is what keeps the per-frame path readable without
 //! costing a borrow.
 
-use aristide_model::units::cents_to_ratio;
-
 use crate::bank::Sample;
 use crate::enclosure::{Enclosure, ENCLOSURE_NONE, MAX_ENCLOSURES, MAX_VOICE_ENCLOSURES};
 use crate::resample::SincTables;
@@ -48,7 +46,7 @@ pub(crate) struct PlaybackCursor {
     /// Sinc kernel bucket chosen once at
     /// [`StartVoice`](crate::Command::StartVoice) from `rate`
     /// ([`SincTables::select`]) and reused for the voice's whole life:
-    /// tremulant/release-bend wobble never swings `rate` far enough to
+    /// tremulant modulation never swings `rate` far enough to
     /// cross a quarter-octave bucket boundary, so re-picking per block
     /// would only add cost, not quality.
     pub(crate) kernel: usize,
@@ -180,15 +178,6 @@ pub(crate) struct ReleaseState {
     pub(crate) charge: f32,
     pub(crate) charge_deficit: f32,
     pub(crate) charge_step: f32,
-    /// Release pitch drop: as the pallet closes, blowing pressure
-    /// collapses and a flue pipe's pitch sags before the sound dies —
-    /// small pipes noticeably so (Viscount US7442869 models this; Aeolus
-    /// has per-stop release detune). A constant-pitch high release reads
-    /// as a struck bell; bells don't bend. `bend` ramps 0 to 1; the
-    /// playback rate is scaled by (1 - bend_depth * bend).
-    pub(crate) bend: f32,
-    pub(crate) bend_depth: f32,
-    pub(crate) bend_step: f32,
     /// A scheduled key-release: (frames until the pallet closes, hold
     /// age in ms captured at key-up). Real pallets never close in the
     /// same millisecond across a chord, and spreading the release also
@@ -622,7 +611,7 @@ impl SampledVoice {
         kill_step: f32,
         mut streams: Option<&mut StreamRt>,
     ) -> Option<(f32, f32)> {
-        let rate = self.bend_rate(ctx.rate);
+        let rate = ctx.rate;
         self.fire_pending_release(sample, ctx.output_sr);
         if self.ended(ctx) {
             return None;
@@ -669,19 +658,6 @@ impl SampledVoice {
             self.advance_cursor(sample, ctx, rate);
         }
         Some((left * frame_gain, right * frame_gain))
-    }
-
-    /// Release pitch sag, ramped per frame: the block's playback rate
-    /// scaled by the pallet's collapsing pressure.
-    #[inline]
-    fn bend_rate(&mut self, rate: f64) -> f64 {
-        if self.release.bend_depth > 0.0
-            && matches!(self.phase, SamplePhase::Crossfade | SamplePhase::Tail)
-        {
-            self.release.bend += (1.0 - self.release.bend) * self.release.bend_step;
-            return rate * (1.0 - (self.release.bend_depth * self.release.bend) as f64);
-        }
-        rate
     }
 
     /// A scheduled release fires when its pallet-delay runs out — but
@@ -1287,7 +1263,6 @@ impl SampledVoice {
         } else {
             pitch_scaled_fade_step(sample, self.cursor.rate, output_rate, age_ms)
         };
-        self.arm_release_bend(sample, output_rate);
         let decay =
             self.tail_decay_factor(sample, tail_seconds, staccato_extra_db_per_s, output_rate);
         self.release.tail_decay = decay;
@@ -1340,21 +1315,6 @@ impl SampledVoice {
         self.release.charge_deficit = 1.0 - charge;
         self.release.charge_step = (-1.0 / (0.15 * output_rate)).exp();
         (1.0 - charge) * 25.0
-    }
-
-    /// Release pitch drop: depth grows with pipe pitch (~35 cents at
-    /// 1 kHz+, ~15 at 250 Hz, negligible for big pipes) over a pressure
-    /// collapse of ~12 periods, 15–80 ms.
-    fn arm_release_bend(&mut self, sample: &Sample, output_rate: f32) {
-        let Some(period) = sample.measured_period() else {
-            return;
-        };
-        let f0 = sample.sample_rate_hz() as f64 / period;
-        let cents = (4.0 * (f0 / 100.0).sqrt()).clamp(1.0, 12.0);
-        self.release.bend_depth = 1.0 - cents_to_ratio(-cents) as f32;
-        let tau_s = (12.0 * period / sample.sample_rate_hz() as f64).clamp(0.015, 0.080);
-        self.release.bend_step = 1.0 - (-1.0 / (tau_s as f32 * output_rate)).exp();
-        self.release.bend = 0.0;
     }
 
     /// Repitching by R also plays the recorded room decay R× too fast

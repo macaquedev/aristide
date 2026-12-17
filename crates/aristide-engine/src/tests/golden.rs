@@ -233,9 +233,8 @@ fn engine_output_is_bit_exact() {
     assert_eq!(lite_hash, GOLDEN_HASH_LITE, "lite-mode output changed");
 }
 
-// Rerecorded 2026-09-02 (closed-box pressure rise): the script's two
-// enclosed voices draw wind, so closing the box at block 20 now also
-// pressurizes it and detunes them slightly. Lite mode steps neither
-// the chests nor the boxes, so its hash is untouched.
-const GOLDEN_HASH: u64 = 0x4CD4_9EF4_EB08_CF88;
-const GOLDEN_HASH_LITE: u64 = 0x9333_3E2B_59C2_F760;
+// Rerecorded 2026-12-17. Both modes now keep the recorded pitch of
+// embedded tails. These hashes match the previous renderer with only
+// the call that armed the synthetic release bend disabled.
+const GOLDEN_HASH: u64 = 0x19CF_4DA4_A84D_C14A;
+const GOLDEN_HASH_LITE: u64 = 0xA481_48E4_33A7_9D3B;

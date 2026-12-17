@@ -3,6 +3,46 @@
 use super::*;
 
 #[test]
+fn embedded_release_preserves_the_recorded_pitch_change() {
+    // A steady 1 kHz pipe whose recording drops to 960 Hz during decay.
+    // Both segments start on a whole cycle. Measure well past the splice.
+    let data = (0..24000)
+        .map(|n| {
+            let period = if n < 12000 { 48 } else { 50 };
+            (std::f32::consts::TAU * (n % period) as f32 / period as f32).sin()
+        })
+        .collect();
+    let mut pipe = Sample::new(data, 1, 48000.0, Some((480, 9600)), 9600).unwrap();
+    pipe.align_release(1000.0);
+    assert!(pipe.measured_period().is_some());
+    let mut bank = SampleBank::default();
+    bank.push(pipe);
+    let (mut engine, mut handle) = Engine::new(48000.0, Arc::new(bank));
+    engine.set_release_stagger(0.0);
+    handle.send(Command::StartVoice {
+        handle: 7,
+        sample: 0,
+        rate: 1.0,
+        gain: 1.0,
+        group: 0,
+        wind_weight: 0.0,
+        brightness: 0.0,
+        voicing_tilt: 1.0,
+        enclosures: [ENCLOSURE_NONE; MAX_VOICE_ENCLOSURES],
+        bus: 0,
+        delay_frames: 0,
+        end_frames: 0,
+        nominal_hz: 0.0,
+    });
+    let held = render(&mut engine, 4800);
+    assert!((measured_period(&held) - 48.0).abs() < 0.01);
+    handle.send(Command::StopVoice { handle: 7 });
+    render(&mut engine, 4800);
+    let period = measured_period(&render(&mut engine, 4800));
+    assert!((period - 50.0).abs() < 0.01, "tail period was {period}");
+}
+
+#[test]
 fn released_voice_splices_to_tail_and_ends() {
     let (mut engine, mut handle) = Engine::new(100.0, test_bank());
     engine.set_release_stagger(0.0);
