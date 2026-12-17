@@ -165,6 +165,8 @@ pub(crate) struct ReleaseState {
     /// Level-matching scale applied to the release tail so it continues
     /// at the voice's current loudness instead of the recording's.
     pub(crate) tail_gain: f32,
+    /// End guard in source frames, bounded by the available recording.
+    pub(crate) guard_frames: f64,
     /// Per-frame gain decay during Crossfade/Tail (1.0 = none). GO's
     /// staccato model: a short note hasn't formed the room's reverb
     /// yet, so its recorded (fully-reverberant) release tail is decayed
@@ -620,6 +622,17 @@ impl SampledVoice {
         mut streams: Option<&mut StreamRt>,
     ) -> Option<(f32, f32)> {
         let rate = ctx.rate;
+        if self.phase == SamplePhase::Crossfade && self.release.fade == 0.0 {
+            let remaining = ctx.tail_last - self.cursor.release_position;
+            if remaining < rate * ctx.tail_ratio * 64.0 {
+                // Less than 64 output frames would turn even a linear
+                // guard into a step. Fade the still-looping pipe.
+                self.phase = SamplePhase::FadeOut;
+                self.release.amplitude = 1.0;
+            } else {
+                self.release.guard_frames = self.release.guard_frames.min(remaining);
+            }
+        }
         if self.ended(ctx) {
             return None;
         }
@@ -659,7 +672,6 @@ impl SampledVoice {
             self.cursor.past_loop = true;
         }
         self.apply_tail_charge(&mut left, &mut right);
-        // A completed splice already moved the cursor into the tail.
         self.apply_eof_guard(&mut left, &mut right, ctx.tail_last);
         self.decay_tail();
         if advance_position {
@@ -891,13 +903,18 @@ impl SampledVoice {
     /// sets simply end hot); fade the final ~46 ms instead of cutting.
     #[inline]
     fn apply_eof_guard(&self, left: &mut f32, right: &mut f32, last: f64) {
-        if !self.cursor.past_loop {
+        // Start guarding while both legs are still playing. Otherwise a
+        // short file either ends mid-blend or jumps at the handoff.
+        let position = if self.phase == SamplePhase::Crossfade {
+            self.cursor.release_position
+        } else if self.cursor.past_loop {
+            self.cursor.position
+        } else {
             return;
-        }
-        const GUARD_FRAMES: f64 = 2048.0;
-        let remaining = last - self.cursor.position;
-        if remaining < GUARD_FRAMES {
-            let scale = (remaining / GUARD_FRAMES).max(0.0) as f32;
+        };
+        let remaining = last - position;
+        if remaining < self.release.guard_frames {
+            let scale = (remaining / self.release.guard_frames).max(0.0) as f32;
             *left *= scale;
             *right *= scale;
         }
@@ -1175,37 +1192,21 @@ impl SampledVoice {
 
     /// Key released: splice to a separate release (selected by hold
     /// duration) or the embedded tail, whichever the sample offers.
-    pub(crate) fn begin_release(&mut self, sample: &Sample, age_ms: u32, output_rate: f32) {
-        match self.phase {
-            SamplePhase::Held | SamplePhase::Crossfade => {}
-            _ => return,
+    fn begin_release(&mut self, sample: &Sample, age_ms: u32, output_rate: f32) {
+        // Only fire_pending_release starts a splice, once per voice,
+        // after any recording switch has finished.
+        debug_assert!(self.phase == SamplePhase::Held && self.switch.sample.is_none());
+        if sample.sustain_loop().is_none() {
+            return; // Percussive samples play to the end.
         }
-        // Never out of a switch in flight: `sample` is the recording
-        // the voice is *leaving*, so its release options and phase map
-        // are the wrong ones, and there is no clean way to drop a
-        // half-blended leg. The scheduled release fires a frame after
-        // the crossfade lands instead (see `fire_pending_release`).
-        if self.switch.sample.is_some() {
+        if self.splice_to_separate_release(sample, age_ms, output_rate) {
             return;
         }
-        if self.phase == SamplePhase::Held
-            && sample.sustain_loop().is_some()
-            && self.splice_to_separate_release(sample, age_ms, output_rate)
-        {
-            return;
-        }
-        match sample.release_start() {
-            Some(tail) if self.phase == SamplePhase::Held => {
-                self.splice_to_embedded_tail(sample, tail, age_ms, output_rate);
-            }
-            Some(_) => {} // already crossfading
-            None => {
-                if sample.sustain_loop().is_some() {
-                    self.release.amplitude = 1.0;
-                    self.phase = SamplePhase::FadeOut;
-                }
-                // Loop-less (percussive) samples play to the end.
-            }
+        if let Some(tail) = sample.release_start() {
+            self.splice_to_embedded_tail(sample, tail, age_ms, output_rate);
+        } else {
+            self.release.amplitude = 1.0;
+            self.phase = SamplePhase::FadeOut;
         }
     }
 

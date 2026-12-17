@@ -233,8 +233,9 @@ fn engine_output_is_bit_exact() {
     assert_eq!(lite_hash, GOLDEN_HASH_LITE, "lite-mode output changed");
 }
 
-// Rerecorded 2026-12-17. Both modes now keep the recorded pitch of
-// embedded tails. These hashes match the previous renderer with only
-// the call that armed the synthetic release bend disabled.
-const GOLDEN_HASH: u64 = 0x19CF_4DA4_A84D_C14A;
-const GOLDEN_HASH_LITE: u64 = 0xA481_48E4_33A7_9D3B;
+// Rerecorded 2026-12-17. The 1200-frame take can end during
+// its 25 ms splice. Both it and the embedded tail now fade across
+// the join. Restoring the old EOF guard alone reproduced the
+// previous hashes and both full output buffers byte for byte.
+const GOLDEN_HASH: u64 = 0x29A1_55BC_5BD1_5BC9;
+const GOLDEN_HASH_LITE: u64 = 0xF909_DDDA_0907_A4E8;

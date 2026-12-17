@@ -109,3 +109,25 @@ The normal path starts with the server's organ configuration. A bare
    `pressure_rise_pct = 0` under `[enclosures]` removed the shift.
    Test that setting and key-up stagger independently before changing defaults.
    Flag borrowed pitches to the player so missing-key substitutions are visible.
+
+## Release cutoffs fixed after the audit
+
+A repeated stop could replace an in-progress separate release with a short
+fade when the pipe lacked an embedded tail. A second stop now leaves the
+original key-up time and splice intact.
+
+A short recording could also end while the outgoing pipe was still audible
+in the blend. The end guard now fades the blend across the remaining audio,
+up to 2,048 source frames. With fewer than 64 playable output frames the
+pipe takes the existing fade-out path. This safeguard is independent of
+the short-note room model.
+
+The engine tests exercise a repeated stop during a 30 ms crossfade and
+check consecutive output samples for jumps across five recording lengths.
+The fixed audio reference includes a 1,200-frame take with a 25 ms splice
+at 48 kHz. Restoring just the previous end guard reproduced both previous
+reference renders byte for byte in normal and reduced processing modes.
+
+Rerendering the three normal Widor takes after both fixes changed zero
+24-bit PCM frames on all three organs. These defects are independent of
+the measured difference between the forced and dedicated releases above.

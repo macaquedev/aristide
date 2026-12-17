@@ -289,8 +289,6 @@ impl Engine {
                 {
                     let delay = (wind::xorshift_unit(&mut sampled.rng) * max_stagger) as u16;
                     sampled.release.pending = Some((delay, age_ms));
-                } else if let Some(sample) = self.bank.get(sampled.cursor.sample) {
-                    sampled.begin_release(sample, age_ms, self.sample_rate);
                 }
             }
         }
@@ -749,6 +747,7 @@ impl Engine {
                 fade_scale: 1.0,
                 amplitude: 1.0,
                 tail_gain: 1.0,
+                guard_frames: 2048.0,
                 tail_decay: 1.0,
                 charge: 1.0,
                 charge_deficit: 0.0,
