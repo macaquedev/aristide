@@ -9,6 +9,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+mod room;
+
+#[derive(Default, Debug, Copy, Clone, PartialEq)]
+pub(super) enum Study {
+    #[default]
+    Original,
+    Action,
+    Wind,
+    Room,
+    Pitch,
+}
+
 const RATE: usize = 48000;
 const END_MS: usize = 19000;
 
@@ -48,18 +60,47 @@ fn render(
     handle: &mut EngineHandle,
     manual: usize,
     root: u16,
+    study: Study,
 ) -> Result<Vec<f32>> {
-    let mut samples = vec![0.; 2 * RATE * END_MS / 1000];
+    let mut events = score(root);
+    if study == Study::Action {
+        // A common pallet moves the ranks on one key together. Make its
+        // travel repeatable per key, with a smaller independent spread
+        // for individual pipes than the normal random release stagger.
+        engine.set_release_stagger(0.001);
+        for (ms, on, key) in &mut events {
+            let travel = (*key as usize * 13 + manual * 17) % 7;
+            *ms += if *on { 2 + travel } else { 3 + travel / 2 };
+        }
+        events.sort_unstable();
+    }
+    let channels = if study == Study::Room {
+        for bus in 0..(room::CHANNELS / 2) as u8 {
+            ensure!(
+                handle.send(Command::SetBusOutput {
+                    bus,
+                    left: bus * 2,
+                    right: bus * 2 + 1,
+                    gain: 1.
+                }),
+                "room routing overflow"
+            );
+        }
+        room::CHANNELS
+    } else {
+        2
+    };
+    let mut samples = vec![0.; channels * RATE * END_MS / 1000];
     let origin = Instant::now();
     let mut frame = 0;
     let mut send = |cmd| {
         ensure!(handle.send(cmd), "audition command queue full");
         Ok::<_, anyhow::Error>(())
     };
-    for (ms, on, key) in score(root) {
+    for (ms, on, key) in events {
         let next = ms * RATE / 1000;
-        for chunk in samples[2 * frame..2 * next].chunks_mut(512) {
-            engine.process(chunk, 2);
+        for chunk in samples[channels * frame..channels * next].chunks_mut(channels * 256) {
+            engine.process(chunk, channels);
         }
         frame = next;
         console.set_score_time(origin + Duration::from_millis(ms as u64));
@@ -72,15 +113,22 @@ fn render(
         for handle in stops {
             send(Command::StopVoice { handle })?;
         }
-        for start in starts {
+        for mut start in starts {
+            if study == Study::Room {
+                // Alternating sides by key, rear and front by wind group.
+                start.spec.bus = (key % 2) as u8 + 2 * (start.spec.group % 2);
+            }
             send(start.command())?;
         }
         for (handle, frames) in later {
             send(Command::StopVoiceIn { handle, frames })?;
         }
     }
-    for chunk in samples[2 * frame..].chunks_mut(512) {
-        engine.process(chunk, 2);
+    for chunk in samples[channels * frame..].chunks_mut(channels * 256) {
+        engine.process(chunk, channels);
+    }
+    if study == Study::Room {
+        samples = room::mix(&samples)?;
     }
     // Avoid a hard cut on organs with unusually long recorded decay.
     for (i, stereo) in samples.rchunks_exact_mut(2).take(RATE / 4).enumerate() {
@@ -137,11 +185,17 @@ fn label(s: &str) -> String {
     text.trim().to_owned()
 }
 
-pub(super) fn export(dir: &Path, paths: &[PathBuf], filters: &[String]) -> Result<()> {
+pub(super) fn export(
+    dir: &Path,
+    paths: &[PathBuf],
+    filters: &[String],
+    study: Study,
+) -> Result<()> {
     ensure!(!paths.is_empty(), "--audition needs an organ path");
     fs::create_dir(dir).with_context(|| format!("choose a new folder at {}", dir.display()))?;
     let mut playlist = File::create_new(dir.join("Listen.m3u8"))?;
     let mut notes = File::create_new(dir.join("Tracks.txt"))?;
+    writeln!(notes, "Study — {study:?}")?;
     let prefs = config::SamplePrefs {
         streaming: config::Streaming::Off,
         cache: false,
@@ -215,18 +269,39 @@ pub(super) fn export(dir: &Path, paths: &[PathBuf], filters: &[String]) -> Resul
                     console.set_drawn(take[0].0, true);
                 }
                 let (mut engine, mut handle) = Engine::new(RATE as f32, bank.clone());
+                if study == Study::Pitch {
+                    engine.use_fine_resampling();
+                }
+                let wind = if study == Study::Wind {
+                    // Less damping and a smaller wind supply for the same
+                    // demand. Keep the source pitch and voicing exponents.
+                    let mut w = set.wind.unwrap_or_default();
+                    w.reference_demand *= 0.6;
+                    w.damping = 0.4;
+                    w.attack_ms = 70.;
+                    w.flow_noise = 0.04;
+                    Some(w)
+                } else {
+                    set.wind
+                };
                 configure_engine(
                     &mut handle,
-                    &set.buses,
-                    set.wind,
+                    if study == Study::Room {
+                        &[]
+                    } else {
+                        &set.buses
+                    },
+                    wind,
                     &set.enclosures,
                     set.expression_cc,
                     set.tremulants.clone(),
                 );
-                if let Some((ir, wet)) = &set.reverb {
+                if study != Study::Room
+                    && let Some((ir, wet)) = &set.reverb
+                {
                     engine.set_reverb(Some(ir.clone()), *wet);
                 }
-                let audio = render(console, &mut engine, &mut handle, manual, root)?;
+                let audio = render(console, &mut engine, &mut handle, manual, root, study)?;
                 let registration = take
                     .iter()
                     .map(|(_, n)| n.as_str())

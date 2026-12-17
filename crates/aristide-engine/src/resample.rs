@@ -105,12 +105,13 @@ impl Kernel {
 
 /// The family of sinc kernels a voice reads through, indexed by rate
 /// bucket. `kernels[0]` is the base (rate ≤ 1) kernel; `kernels[1..]`
-/// are the quarter-octave rate > 1 buckets, ascending.
+/// are the higher-rate buckets, ascending.
 pub struct SincTables {
     kernels: Vec<Kernel>,
     /// Upper rate bound of each bucket in `kernels[1..]`, ascending:
     /// `bucket_ratios[i]` is the rate `kernels[i + 1]` was voiced for.
-    bucket_ratios: [f64; BUCKET_COUNT],
+    bucket_ratios: Vec<f64>,
+    base_limit: f64,
     /// Detected once at build (control side): AVX2+FMA kernels do the
     /// dot product in 8-wide FMA blocks instead of four SSE blocks.
     #[cfg(target_arch = "x86_64")]
@@ -119,13 +120,21 @@ pub struct SincTables {
 
 impl SincTables {
     pub fn new() -> SincTables {
-        let mut kernels = Vec::with_capacity(1 + BUCKET_COUNT);
-        kernels.push(Kernel::new(BASE_TAPS, CUTOFF));
+        Self::build(BUCKET_COUNT, BASE_TAPS, 1.0)
+    }
 
-        let mut bucket_ratios = [0.0f64; BUCKET_COUNT];
+    /// Offline study. Use a wider passband and smaller rate steps. Keep
+    /// both sides of tiny unison detunings on the same filter.
+    pub(crate) fn fine() -> SincTables {
+        Self::build(72, 48, 1.01)
+    }
+
+    fn build(count: usize, base_taps: usize, base_limit: f64) -> SincTables {
+        let mut kernels = Vec::with_capacity(1 + count);
+        kernels.push(Kernel::new(base_taps, CUTOFF));
+        let mut bucket_ratios = vec![0.0f64; count];
         for (i, ratio_slot) in bucket_ratios.iter_mut().enumerate() {
-            // Quarter-octave steps: 2^(1/4) .. 2^(12/4) = 8.0.
-            let ratio = 2f64.powf((i + 1) as f64 / 4.0);
+            let ratio = 2f64.powf((i + 1) as f64 * 3.0 / count as f64);
             *ratio_slot = ratio;
             // Decimating by `ratio` moves the output Nyquist down to
             // 1/ratio of the source Nyquist; cut off there (with the
@@ -135,7 +144,7 @@ impl SincTables {
             // band (in source frames) constant as the cutoff falls,
             // rounded up to a multiple of 8 so the SIMD paths — which
             // walk in 4- or 8-wide chunks — stay aligned.
-            let raw_taps = BASE_TAPS as f64 * ratio;
+            let raw_taps = (base_taps as f64 * ratio).min(crate::stream::OVERLAP_FRAMES as f64);
             let taps = ((raw_taps / 8.0).ceil() as usize) * 8;
             kernels.push(Kernel::new(taps, cutoff));
         }
@@ -143,21 +152,17 @@ impl SincTables {
         SincTables {
             kernels,
             bucket_ratios,
+            base_limit,
             #[cfg(target_arch = "x86_64")]
             use_avx2: std::arch::is_x86_feature_detected!("avx2")
                 && std::arch::is_x86_feature_detected!("fma"),
         }
     }
 
-    /// Pick the kernel index for a voice's playback `rate` (source
-    /// frames per output frame). Called once at voice start, control
-    /// side — a voice keeps the same kernel for its whole life. Rate
-    /// does wobble afterwards (tremulant modulation, release pitch
-    /// bend), but never by enough to cross a quarter-octave bucket
-    /// boundary, so re-selecting per block would only add cost for no
-    /// audible gain.
+    /// Selected on start and during pitch glides. Small wind variations
+    /// keep the current filter rather than switching it every block.
     pub fn select(&self, rate: f64) -> usize {
-        if rate <= 1.0 {
+        if rate <= self.base_limit {
             return 0;
         }
         for (i, &ratio) in self.bucket_ratios.iter().enumerate() {
@@ -952,6 +957,24 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    #[ignore = "offline filter study"]
+    fn fine_filter_keeps_the_top_octave_stable_across_unison() {
+        let tables = SincTables::fine();
+        let gain = |rate: f64| {
+            let source = mono_sample((0..5200).map(|i| {
+                (std::f64::consts::TAU * i as f64 * 20000.0 / (48000.0 * rate)).sin() as f32
+            }).collect());
+            let power = (0..4800).map(|i| {
+                tables.read(tables.select(rate), &source, 128.0 + i as f64 * rate, None).0.powi(2)
+            }).sum::<f32>();
+            10.0 * (power / 2400.0).log10()
+        };
+        let (a, b) = (gain(1.0), gain(1.0001));
+        eprintln!("20 kHz at 1× and 1.0001×: {a:.3} and {b:.3} dB");
+        assert!((a - b).abs() < 0.01 && b > -1.0);
     }
 
     #[test]

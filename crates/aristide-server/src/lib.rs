@@ -47,6 +47,7 @@ struct Args {
     stops: Vec<String>,
     list_stops: bool,
     audition: Option<PathBuf>,
+    study: Option<audition::Study>,
     master_gain: Option<f32>,
     /// Local JSON control API port.
     http_port: u16,
@@ -65,6 +66,7 @@ impl Default for Args {
             stops: Vec::new(),
             list_stops: false,
             audition: None,
+            study: None,
             master_gain: None,
             http_port: 9669,
             buffer_frames: 512,
@@ -89,6 +91,15 @@ fn parse_args() -> Result<Args> {
                     .map(|s| s.trim().to_lowercase())
                     .filter(|s| !s.is_empty()),
             ),
+            "--study" => {
+                args.study = Some(match iter.next().as_deref() {
+                    Some("action") => audition::Study::Action,
+                    Some("wind") => audition::Study::Wind,
+                    Some("room") => audition::Study::Room,
+                    Some("pitch") => audition::Study::Pitch,
+                    _ => anyhow::bail!("choose --study action, wind, room or pitch"),
+                });
+            }
             "--audition" => {
                 args.audition = Some(iter.next().context("--audition needs a new directory")?.into());
             }
@@ -190,9 +201,10 @@ pub fn run_cli() -> Result<()> {
     let args = parse_args()?;
     if let Some(dir) = &args.audition {
         anyhow::ensure!(!args.list_stops && !args.safe && args.record.is_none() && args.master_gain.is_none(),
-            "use --audition DIR with organ paths and optional --stops only");
-        return audition::export(dir, &args.sets, &args.stops);
+            "use --audition DIR with organ paths, optional --stops and optional --study");
+        return audition::export(dir, &args.sets, &args.stops, args.study.unwrap_or_default());
     }
+    anyhow::ensure!(args.study.is_none(), "--study requires --audition DIR");
     run_server(args, None)
 }
 

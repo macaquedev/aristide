@@ -116,6 +116,25 @@ resident samples. Use sets that fit. It reads source and sidecar settings
 without opening your desktop session. Keep recordings local unless the
 sample licence permits sharing.
 
+### Compare one sound change at a time
+
+Repeat an export with a different destination and one optional study.
+
+```sh
+./target/release/aristide-server --audition Original set.organ --stops "trompette"
+./target/release/aristide-server --audition Action set.organ --stops "trompette" --study action
+```
+
+| Study | What changes |
+|---|---|
+| `action` | Ranks share a small key-dependent opening and closing delay, with less random timing spread at release. |
+| `wind` | A smaller supply, longer attack demand and more variation in flow use the existing wind model. An explicitly disabled pressure sag stays off. |
+| `room` | Four stereo groups in an illustrative rectangular nave replace configured routing and extra reverb. Reverberation already in the recordings remains. |
+| `pitch` | A more expensive filter bank keeps small detunings around unison on the same filter and narrows the steps above it. |
+
+These are offline experiments. The original takes are the starting point
+for choosing stops. Use lossless WAV for close comparisons.
+
 ## Headless control
 
 The JSON API binds to `127.0.0.1:9669` by default. `/` returns 404; no web

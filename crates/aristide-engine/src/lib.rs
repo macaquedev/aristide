@@ -999,6 +999,14 @@ impl Engine {
         }
     }
 
+    /// Choose the more expensive offline filter bank before sending any
+    /// voices. Constructed off the render thread and reused across takes.
+    pub fn use_fine_resampling(&mut self) {
+        static TABLES: std::sync::OnceLock<SincTables> = std::sync::OnceLock::new();
+        assert_eq!(self.voice_end, 0, "select resampling before playback");
+        self.sinc = TABLES.get_or_init(SincTables::fine);
+    }
+
     /// Maximum random pallet-close delay on key release (default 8 ms;
     /// 0 = releases fire on the exact command frame, used by tests).
     pub fn set_release_stagger(&mut self, seconds: f32) {
