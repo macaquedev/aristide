@@ -2388,10 +2388,12 @@ mod tests {
         );
 
         // A pipe with a tail worth streaming, played the same way twice.
+        // Hash-map order used to pick quiet pipes whose release energy
+        // fell below the assertion even for identical renders.
         let spec = *resident
             .specs
             .values()
-            .find(|spec| {
+            .filter(|spec| {
                 resident
                     .bank
                     .get(spec.sample)
@@ -2400,6 +2402,12 @@ mod tests {
                         .bank
                         .get(spec.sample)
                         .is_some_and(|sample| sample.stream().is_some())
+            })
+            .max_by(|a,b| {
+                let level = |v: &VoiceSpec| {
+                    v.gain * resident.bank.get(v.sample).unwrap().tail_reference_level()
+                };
+                level(a).total_cmp(&level(b)).then(a.sample.cmp(&b.sample))
             })
             .expect("a streamed pipe with a tail");
         let start = |handle: &mut aristide_engine::EngineHandle| {
