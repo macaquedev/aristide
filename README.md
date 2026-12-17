@@ -113,6 +113,22 @@ when editing those files, but no longer drives runtime state or UI endpoints.
 
 ## Validation
 
+Ordinary builds run no tests. On pushes to main and pull requests,
+[GitHub Actions](https://github.com/macaquedev/aristide/actions) runs only
+the quick checks for the paths that changed. New pushes cancel superseded
+quick jobs. Documentation changes alone trigger neither job.
+
+- `tools/test-quick.sh` checks held notes, couplers, stop rules, tuning,
+  instrument composition, voice allocation, playback and output routing.
+  It skips Tauri and sample libraries and uses unoptimised dependencies.
+- `cd desktop && bun run test:quick` runs the Playwright tests tagged
+  `@smoke` for loading, stop and piston controls, key release during
+  navigation, touch editing and routing against simulated responses.
+  CI also runs `bun run build`. Install Chromium once with
+  `bunx playwright install chromium` from `desktop/`.
+
+### Broader local checks
+
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets

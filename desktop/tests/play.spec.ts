@@ -40,7 +40,7 @@ async function rig(page: Page, extraStops: Stop[] = []) {
   return { requests, state };
 }
 
-test('stop drawing and Set work on Play', async ({ page }) => {
+test('stop drawing and Set work on Play', { tag: '@smoke' }, async ({ page }) => {
   const { requests } = await rig(page);
   const stop = page.getByRole('button', { name: 'Bourdon' });
   const size = await stop.boundingBox();
@@ -62,7 +62,7 @@ test('right-clicking a stop opens it in Organ, and Play is one tap back', async 
   await expect(page.getByRole('button', { name: 'Bourdon' })).toBeVisible();
 });
 
-test('held computer keys survive navigation and release in the other panel', async ({ page }) => {
+test('held computer keys survive navigation and release in the other panel', { tag: '@smoke' }, async ({ page }) => {
   const { requests } = await rig(page);
   await page.keyboard.down('a');
   await expect.poll(() => requests.includes('/api/key?code=KeyA&on=1')).toBe(true);
@@ -72,7 +72,7 @@ test('held computer keys survive navigation and release in the other panel', asy
   expect(requests).toEqual(['/api/key?code=KeyA&on=1', '/api/key?code=KeyA&on=0']);
 });
 
-test('touch hold opens a stop in Organ without drawing it', async ({ browser }) => {
+test('touch hold opens a stop in Organ without drawing it', { tag: '@smoke' }, async ({ browser }) => {
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 800, height: 1000 } });
   const { requests } = await rig(page);
   const stop = page.getByRole('button', { name: 'Bourdon' });

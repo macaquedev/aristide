@@ -82,7 +82,7 @@ test('New organ asks for a name and creates a blank organ', async ({ page }) => 
   expect(requests).toEqual(['/api/organ/new?name=Chapel']);
 });
 
-test('Load from GrandOrgue/Hauptwerk loads the file chosen in the system picker', async ({ page }) => {
+test('Load from GrandOrgue/Hauptwerk loads the file chosen in the system picker', { tag: '@smoke' }, async ({ page }) => {
   const requests = await rig(page);
   await page.getByRole('button', { name: 'Load from GrandOrgue/Hauptwerk' }).click();
   await expect.poll(() => requests).toEqual(['/api/organ/load?path=/sets/abbey.organ']);

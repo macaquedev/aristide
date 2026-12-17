@@ -1,0 +1,33 @@
+name: Quick frontend checks
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/src/**', 'desktop/tests/**', 'desktop/*.*', '.github/workflows/frontend.yml']
+  pull_request:
+    paths: ['desktop/src/**', 'desktop/tests/**', 'desktop/*.*', '.github/workflows/frontend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.11'
+      - name: Build and check the main interactions
+        working-directory: desktop
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          bunx playwright install chromium --only-shell
+          bun run test:quick

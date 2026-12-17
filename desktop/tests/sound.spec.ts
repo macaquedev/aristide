@@ -48,7 +48,7 @@ test('Sound shows inheritance and marks', async ({ page }) => {
   expect(cell!.height).toBeGreaterThanOrEqual(48);
 });
 
-test('Sound connects, re-levels and disconnects', async ({ page }) => {
+test('Sound connects, re-levels and disconnects', { tag: '@smoke' }, async ({ page }) => {
   const { requests } = await rig(page);
   await page.getByRole('button', { name: 'Connect Great to Gallery', exact: true }).click();
   await expect.poll(() => requests).toContain('/api/routing?manual=0&speakers=Gallery&level_db=0');
