@@ -100,13 +100,14 @@ nav button{font-size:13px}.pair button{width:48px}.pair button:only-child{width:
 </section>
 </main>
 <script>
-const {clips,library,compare,studies,chapters}=/*LIBRARY*/;
+const {clips,library,compare,studies,chapters,music}=/*LIBRARY*/;
 const $=id=>document.getElementById(id);
 const audio=new Audio();
 audio.volume=Number($('volume').value);
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const tabs=compare.length?['Compare','Stops','Studies','Saved']:['Stops','Saved'];
-let tab=tabs[0], organ='', saved=[], index=0, queue=[], current, side=0;
+if(music.length)tabs.splice(1,0,'Music');
+let tab=music.length && new URLSearchParams(location.search).get('piece')==='542'?'Music':tabs[0], organ='', saved=[], index=0, queue=[], current, side=0;
 const storageKey='aristide-listening:'+location.pathname+':'+clips[library[0]].url;
 try {saved=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
 function button(text,fn,label=text){
@@ -120,6 +121,7 @@ function description(title,sub){
 }
 const solos=library.map(id=>({title:clips[id].name,ids:[id],labels:[clips[id].organ]}));
 function rows(){
+  if(tab==='Music')return music;
   if(tab==='Compare')return compare;
   if(tab==='Studies')return studies;
   return solos.filter(r=>tab==='Saved'?saved.includes(clips[r.ids[0]].url):!organ||organ===r.labels[0]);
@@ -143,7 +145,7 @@ function browse(){
   }
   const list=rows();
   $('references').hidden=!compare.length;
-  $('guide').textContent=tab==='Compare'?'A  GrandOrgue demo   ·   B  Solignac':tab==='Studies'?'A  Original   ·   B  Experiment':
+  $('guide').textContent=tab==='Music'?'Bach · BWV 542':tab==='Compare'?'A  GrandOrgue demo   ·   B  Solignac':tab==='Studies'?'A  Original   ·   B  Experiment':
     list.length?list.length+' recordings':'Use the stars in Stops to save favourites.';
   $('rows').replaceChildren();
   list.forEach((item,i)=>{
@@ -151,7 +153,7 @@ function browse(){
     const c=clips[item.ids[0]];
     function choose(j){
       if(current===item.ids[j] && queue[index]===item){queue=list;index=i;active();toggle();return}
-      const time=queue[index]===item?audio.currentTime:0;
+      const time=queue[index]===item||(tab==='Music'&&music.includes(queue[index]))?audio.currentTime:0;
       queue=list;index=i;load(j,time,true);
     }
     if(tab==='Stops'||tab==='Saved'){
@@ -170,12 +172,12 @@ function browse(){
       mark();row.append(b,star);
     }else{
       const pair=document.createElement('div');pair.className='pair';
-      const sub=item.ids.length===1?'58 seconds · Six comparisons':tab==='Studies'?c.name:
+      const sub=tab==='Music'?item.labels.join(' · '):item.ids.length===1?'58 seconds · Six comparisons':tab==='Studies'?c.name:
         item.title==='Cornet'?'Different key ranges':item.title==='Solo reeds'?'Trompette · Vox Humana':item.title==='Full manual'?'First Manual · Hauptwerk':'19 seconds each';
       row.append(description(item.title,sub),pair);
       item.ids.forEach((id,j)=>{
         const b=button(item.ids.length===1?'Tour':j?'B':'A',()=>choose(j),item.title+' · '+item.labels[j]);
-        b.dataset.track=id;if(tab==='Studies')b.dataset.study=item.title;pair.append(b);
+        b.dataset.track=id;if(tab==='Studies'||tab==='Music')b.dataset.study=item.title;pair.append(b);
       });
     }
     $('rows').append(row);
@@ -187,7 +189,8 @@ function update(){
   $('elapsed').textContent=fmt(t);$('seek').value=t;
   $('fill').setAttribute('width',576*t/c.seconds);
   if(audio.error)return;
-  const cue=c.url==='Tour.wav'?chapters.findLast(x=>x.time<=t)?.label:
+  const cue=music.includes(queue[index])?(t>=34.296?'Release':'R. Diodati · Aristide · Recorded tuning'):
+    c.url==='Tour.wav'?chapters.findLast(x=>x.time<=t)?.label:
     t<2.15?'Single note':t<3.3?'Repeated notes':t<6.7?'Legato':t<12.4?'Chords':'Release';
   if($('note').textContent!==cue)$('note').textContent=cue;
 }
@@ -207,6 +210,13 @@ function load(j,t=0,start=false){
   $('title').textContent=item.ids.length===2?item.title:c.name;
   $('context').textContent=tour?'Quick listen':item.ids.length===2?(j?'B · ':'A · ')+item.labels[j]:c.organ;
   $('subtitle').textContent=tour?'GrandOrgue demo & Solignac':(item.ids.length===2?c.name+' · ':'')+c.manual;
+  if(music.includes(item)){
+    $('title').textContent='Fugue in G minor';
+    const demo=c.url.endsWith('/0-Still.wav');
+    $('context').textContent=demo?'GrandOrgue demo':'Solignac';
+    $('subtitle').textContent=demo?'Two manuals + pedal':c.url.endsWith('-Foundations.wav')?
+      'Bourdon 8′ + Prestant 4′':'Bourdon 8′ + Prestant 4′ + Doublette 2′ + Plein Jeu';
+  }
   $('length').textContent=fmt(c.seconds);$('seek').max=c.seconds;
   const bars=c.peaks.map((p,i)=>{const h=Math.max(2,p);return '<rect x="'+(i*4)+'" width="2.8" y="'+(55-h/2)+'" height="'+h+'" rx="1.3"/>'}).join('');
   $('wave').firstChild.innerHTML='<defs><g id="bars">'+bars+'</g><clipPath id="progress"><rect id="fill" height="110"/></clipPath></defs><use href="#bars" fill="#69757d"/><use href="#bars" fill="var(--accent)" clip-path="url(#progress)"/>';

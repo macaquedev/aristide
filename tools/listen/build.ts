@@ -61,7 +61,16 @@ if (curated) {
     studies.push({title,ids:variants.slice(i*2,i*2+2),labels:['Original',title]});
   });
 }
-const model = JSON.stringify({clips,library,compare,studies,chapters}).replaceAll('<','\\u003c');
+const music: Row[] = [];
+const bach = ['Solignac-Foundations','Solignac-PleinJeu','0-Still'].map(n=>'Lab/music/'+n+'.wav');
+if (curated && bach.slice(0,2).every(path=>existsSync(join(root,path)))) {
+  const [light,full] = bach.slice(0,2).map(add);
+  music.push({title:'Solignac',ids:[light,full],labels:['8′ + 4′','Plein jeu']});
+  if (existsSync(join(root,bach[2]))) {
+    music.push({title:'Two organs',ids:[add(bach[2]),full],labels:['GrandOrgue demo','Solignac']});
+  }
+}
+const model = JSON.stringify({clips,library,compare,studies,chapters,music}).replaceAll('<','\\u003c');
 const hasLab = existsSync(join(root,'Lab/public.json'));
 const html = readFileSync(join(import.meta.dir,'player.html'),'utf8').replace('/*LIBRARY*/',()=>model)
   .replace('<!--LAB-->',hasLab?'<a href="Lab/index.html" style="margin-left:auto">Blind tests</a>':'');

@@ -70,6 +70,31 @@ const { pathToFileURL } = require('node:url');
     await started();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await button('Pause').tap();
+    if(await button('Music').count()){
+      await button('Music').tap();
+      assert(await page.getByText('Bach · BWV 542').isVisible());
+      const bach=new URL(url);
+      bach.searchParams.set('piece','542');
+      await page.goto(bach.href);
+      await page.waitForFunction(()=>audio.duration>40 && audio.paused);
+      assert(await page.evaluate(()=>audio.src.endsWith('Solignac-Foundations.wav')));
+      await page.evaluate(()=>audio.currentTime=13);
+      await button('Play').tap();
+      await started();
+      await button('B · Plein jeu').tap();
+      await page.waitForFunction(()=>audio.src.endsWith('Solignac-PleinJeu.wav') &&
+        audio.readyState>=2 && audio.currentTime>=13 && !audio.paused);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await button('A · 8′ + 4′').tap();
+      await page.waitForFunction(()=>audio.src.endsWith('Solignac-Foundations.wav') && audio.currentTime>=13);
+      for(const b of await page.locator('#rows button').all()){
+        if(await b.getAttribute('aria-pressed')==='true')continue;
+        await b.tap();
+        await started();
+        assert.equal(await b.getAttribute('aria-pressed'),'true');
+        assert(await page.evaluate(()=>audio.currentTime>=13));
+      }
+    }
     assert.deepEqual(errors,[]);
     console.log('Listening controls passed with muted Chromium');
   } finally { await browser.close(); }
