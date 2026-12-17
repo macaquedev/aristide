@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Stop } from '../src/api';
 
-async function rig(page: Page, extraStops: object[] = []) {
+async function rig(page: Page, extraStops: Stop[] = []) {
   const requests: string[] = [];
   const state = {
     organ: 'Test organ',
