@@ -1427,9 +1427,20 @@ fn decode_release(
     let file = wav::read(path).map_err(|e| e.to_string())?;
     let frames = file.info.frames;
     let channels = file.info.channels as usize;
+    let marker = if release.use_wav_release_marker {
+        file.info
+            .cue_points
+            .iter()
+            .copied()
+            .filter(|&cue| cue < frames)
+            .max()
+    } else {
+        None
+    };
     let start = release
         .cue_point_frame
         .map(u64::from)
+        .or(marker)
         .filter(|&cue| cue < frames)
         .unwrap_or(0);
     let end = release
@@ -1854,6 +1865,37 @@ mod tests {
             "declared AcceptsRetuning=N must play as voiced: {} cents",
             rate_cents(&loaded, 0)
         );
+    }
+
+    #[test]
+    fn separate_release_skips_recorded_attack_only_for_grandorgue() {
+        let path =
+            std::env::temp_dir().join(format!("aristide-release-{}.wav", std::process::id()));
+        write_test_wav(&path, 60);
+        let mut release = aristide_model::ReleaseSample {
+            use_wav_release_marker: true,
+            ..Default::default()
+        };
+        let frames = |r: &aristide_model::ReleaseSample| decode_release(&path, r).unwrap().frames();
+        assert_eq!(frames(&release), 512);
+        let mut wav = std::fs::read(&path).unwrap();
+        wav.extend_from_slice(b"cue ");
+        wav.extend_from_slice(&52u32.to_le_bytes());
+        wav.extend_from_slice(&2u32.to_le_bytes());
+        for offset in [320u32, 100] {
+            wav.extend_from_slice(&[0; 20]);
+            wav.extend_from_slice(&offset.to_le_bytes());
+        }
+        let size = (wav.len() - 8) as u32;
+        wav[4..8].copy_from_slice(&size.to_le_bytes());
+        std::fs::write(&path, wav).unwrap();
+        assert_eq!(frames(&release), 192);
+        release.cue_point_frame = Some(0);
+        assert_eq!(frames(&release), 512);
+        release.cue_point_frame = None;
+        release.use_wav_release_marker = false;
+        assert_eq!(frames(&release), 512);
+        std::fs::remove_file(path).unwrap();
     }
 
     /// ODF sample boundaries: `AttackStart` moves the playback origin,

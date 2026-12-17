@@ -1214,6 +1214,7 @@ impl<'a> Builder<'a> {
                 .unwrap_or(-1);
             releases.push(ReleaseSample {
                 path,
+                use_wav_release_marker: false,
                 max_key_press_ms: (0..99999).contains(&latest).then_some(latest as u32),
                 wave_tremulant,
                 cue_point_frame: None,

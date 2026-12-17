@@ -575,9 +575,11 @@ Source: `src/core/GOWave.cpp` lines 92-115 (`LoadSamplerChunk`).
 
 **Release/cue marker:** read from the WAV `cue ` chunk — the maximum `dwSampleOffset`
 across all cue points becomes `m_CuePoint` (`m_hasRelease = nbPoints > 0`). This is the
-fallback release-start position used when neither `CuePoint` nor an explicit release file
-is given for a percussive/single-file pipe (i.e. attack file contains an embedded release
-after a cue point). Source: `src/core/GOWave.cpp` lines 71-90 (`LoadCueChunk`).
+fallback release start for both embedded tails and separate release files. A separate
+file can contain an entire key press before its marker. Explicit `CuePoint` values
+(including zero) override the marker. Without either, a separate file starts at zero.
+Sources: `src/core/GOWave.cpp` lines 71-90 (`LoadCueChunk`) and GrandOrgue 25a2934,
+`src/grandorgue/sound/providers/GOSoundProviderWave.cpp` lines 151-154, 299-307, 447-462.
 
 **Attack alignment.** GO does **not** do sample-rate-domain pitch-shifting/time-stretch
 alignment; "alignment" here means: (a) trimming leading silence via `AttackStart` (§4) so

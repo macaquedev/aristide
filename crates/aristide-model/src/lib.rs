@@ -284,8 +284,11 @@ pub struct ReleaseSample {
     /// wave-tremulant state this release was recorded under.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wave_tremulant: Option<bool>,
-    /// Frame where the release proper begins within the file (GO
-    /// `CuePoint`; `None` = the file's start) — lead-in is skipped.
+    /// GrandOrgue release files may include the key-down recording.
+    /// Use the last WAV cue when the definition supplies no explicit start.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub use_wav_release_marker: bool,
+    /// Explicit release start in frames. Zero overrides any WAV marker.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cue_point_frame: Option<u32>,
     /// Frame where the release ends (GO `ReleaseEnd`; `None` = end of

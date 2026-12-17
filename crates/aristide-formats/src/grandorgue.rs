@@ -971,6 +971,7 @@ impl Builder<'_> {
                 path: normalize_path(path),
                 max_key_press_ms: (max_ms >= 0).then_some(max_ms as u32),
                 wave_tremulant,
+                use_wav_release_marker: true,
                 cue_point_frame: (cue_point >= 0).then_some(cue_point as u32),
                 release_end_frame: (release_end >= 0).then_some(release_end as u32),
                 release_crossfade_ms: section
@@ -1588,6 +1589,7 @@ Pipe001Release002IsTremulant=Y
         assert_eq!(releases[1].max_key_press_ms, None);
         assert_eq!(releases[1].wave_tremulant, Some(true));
         assert_eq!(releases[1].cue_point_frame, None);
+        assert!(releases[1].use_wav_release_marker);
         assert_eq!(releases[1].release_crossfade_ms, 0);
     }
 
