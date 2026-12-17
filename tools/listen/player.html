@@ -107,7 +107,10 @@ audio.volume=Number($('volume').value);
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const tabs=compare.length?['Compare','Stops','Studies','Saved']:['Stops','Saved'];
 if(music.length)tabs.splice(1,0,'Music');
-let tab=music.length && new URLSearchParams(location.search).get('piece')==='542'?'Music':tabs[0], organ='', saved=[], index=0, queue=[], current, side=0;
+const params=new URLSearchParams(location.search);
+const selected=music.findIndex(row=>row.key===params.get('piece') &&
+  (params.get('pair')!=='engines'||row.labels[1]==='GrandOrgue'));
+let tab=selected>=0?'Music':tabs[0], organ='', saved=[], index=Math.max(0,selected), queue=[], current, side=0;
 const storageKey='aristide-listening:'+location.pathname+':'+clips[library[0]].url;
 try {saved=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
 function button(text,fn,label=text){
@@ -145,7 +148,7 @@ function browse(){
   }
   const list=rows();
   $('references').hidden=!compare.length;
-  $('guide').textContent=tab==='Music'?'Bach · BWV 542':tab==='Compare'?'A  GrandOrgue demo   ·   B  Solignac':tab==='Studies'?'A  Original   ·   B  Experiment':
+  $('guide').textContent=tab==='Music'?'Choose a pair':tab==='Compare'?'A  GrandOrgue demo   ·   B  Solignac':tab==='Studies'?'A  Original   ·   B  Experiment':
     list.length?list.length+' recordings':'Use the stars in Stops to save favourites.';
   $('rows').replaceChildren();
   list.forEach((item,i)=>{
@@ -153,7 +156,7 @@ function browse(){
     const c=clips[item.ids[0]];
     function choose(j){
       if(current===item.ids[j] && queue[index]===item){queue=list;index=i;active();toggle();return}
-      const time=queue[index]===item||(tab==='Music'&&music.includes(queue[index]))?audio.currentTime:0;
+      const time=queue[index]===item||(item.key&&item.key===queue[index].key)?audio.currentTime:0;
       queue=list;index=i;load(j,time,true);
     }
     if(tab==='Stops'||tab==='Saved'){
@@ -189,7 +192,7 @@ function update(){
   $('elapsed').textContent=fmt(t);$('seek').value=t;
   $('fill').setAttribute('width',576*t/c.seconds);
   if(audio.error)return;
-  const cue=music.includes(queue[index])?(t>=34.296?'Release':'R. Diodati · Aristide · Recorded tuning'):
+  const cue=music.includes(queue[index])?(t>=c.seconds-6?'Release':queue[index].player):
     c.url==='Tour.wav'?chapters.findLast(x=>x.time<=t)?.label:
     t<2.15?'Single note':t<3.3?'Repeated notes':t<6.7?'Legato':t<12.4?'Chords':'Release';
   if($('note').textContent!==cue)$('note').textContent=cue;
@@ -211,11 +214,9 @@ function load(j,t=0,start=false){
   $('context').textContent=tour?'Quick listen':item.ids.length===2?(j?'B · ':'A · ')+item.labels[j]:c.organ;
   $('subtitle').textContent=tour?'GrandOrgue demo & Solignac':(item.ids.length===2?c.name+' · ':'')+c.manual;
   if(music.includes(item)){
-    $('title').textContent='Fugue in G minor';
-    const demo=c.url.endsWith('/0-Still.wav');
-    $('context').textContent=demo?'GrandOrgue demo':'Solignac';
-    $('subtitle').textContent=demo?'Two manuals + pedal':c.url.endsWith('-Foundations.wav')?
-      'Bourdon 8′ + Prestant 4′':'Bourdon 8′ + Prestant 4′ + Doublette 2′ + Plein Jeu';
+    $('title').textContent=item.work;
+    $('context').textContent=c.url.endsWith('-GO.wav')?'GrandOrgue':'Aristide';
+    $('subtitle').textContent=item.detail[j];
   }
   $('length').textContent=fmt(c.seconds);$('seek').max=c.seconds;
   const bars=c.peaks.map((p,i)=>{const h=Math.max(2,p);return '<rect x="'+(i*4)+'" width="2.8" y="'+(55-h/2)+'" height="'+h+'" rx="1.3"/>'}).join('');

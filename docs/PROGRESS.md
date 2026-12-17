@@ -4,6 +4,7 @@ Newest first. One entry per work session; keep entries factual and short.
 Milestones refer to DESIGN.md. Older UI entries are historical; the current
 implementation scope is described by the newest notes.
 
+- [2026-12-17 — three Swedish instruments](progress/2026-12-17-recital.md)
 - [2026-12-17 — Solignac plays BWV 542](progress/2026-12-17-solignac-bach.md)
 - [2026-12-17 — tracing the demo high D](progress/2026-12-17-demo-high-d.md)
 - [2026-12-17 — pitch in fast passages and releases](progress/2026-12-17-release-pitch.md)

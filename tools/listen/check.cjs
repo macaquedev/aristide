@@ -72,27 +72,43 @@ const { pathToFileURL } = require('node:url');
     await button('Pause').tap();
     if(await button('Music').count()){
       await button('Music').tap();
-      assert(await page.getByText('Bach · BWV 542').isVisible());
+      assert(await page.locator('#rows .row').first().isVisible());
       const bach=new URL(url);
-      bach.searchParams.set('piece','542');
-      await page.goto(bach.href);
-      await page.waitForFunction(()=>audio.duration>40 && audio.paused);
-      assert(await page.evaluate(()=>audio.src.endsWith('Solignac-Foundations.wav')));
-      await page.evaluate(()=>audio.currentTime=13);
-      await button('Play').tap();
-      await started();
-      await button('B · Plein jeu').tap();
-      await page.waitForFunction(()=>audio.src.endsWith('Solignac-PleinJeu.wav') &&
-        audio.readyState>=2 && audio.currentTime>=13 && !audio.paused);
-      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      await button('A · 8′ + 4′').tap();
-      await page.waitForFunction(()=>audio.src.endsWith('Solignac-Foundations.wav') && audio.currentTime>=13);
+      if(await button('Solignac · Plein jeu').count()){
+        bach.searchParams.set('piece','542');
+        await page.goto(bach.href);
+        await page.waitForFunction(()=>audio.duration>40 && audio.paused);
+        assert(await page.evaluate(()=>audio.src.endsWith('Solignac-Foundations.wav')));
+        await page.evaluate(()=>audio.currentTime=13);
+        await button('Play').tap();
+        await started();
+        await button('B · Plein jeu').tap();
+        await page.waitForFunction(()=>audio.src.endsWith('Solignac-PleinJeu.wav') &&
+          audio.readyState>=2 && audio.currentTime>=13 && !audio.paused);
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        await button('A · 8′ + 4′').tap();
+        await page.waitForFunction(()=>audio.src.endsWith('Solignac-Foundations.wav') && audio.currentTime>=13);
+      }
       for(const b of await page.locator('#rows button').all()){
         if(await b.getAttribute('aria-pressed')==='true')continue;
+        await page.evaluate(()=>audio.currentTime=13);
+        const previous=await page.evaluate(()=>queue[index].key);
         await b.tap();
         await started();
         assert.equal(await b.getAttribute('aria-pressed'),'true');
-        assert(await page.evaluate(()=>audio.currentTime>=13));
+        assert(await page.evaluate(previous=>queue[index].key===previous?
+          audio.currentTime>=13:audio.currentTime<3,previous));
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
+      for(const key of await page.evaluate(()=>[...new Set(music.map(m=>m.key))])){
+        bach.searchParams.set('piece',key);
+        await page.goto(bach.href);
+        await page.waitForFunction(key=>queue[index].key===key && audio.paused && audio.duration>30,key);
+        await page.locator('#switches button').last().click();
+        await page.waitForFunction(()=>audio.paused && audio.readyState>=2 && side===1);
+        await button('Play').click();
+        await started();
+        assert(await page.evaluate(()=>audio.src.endsWith(clips[queue[index].ids[1]].url)));
       }
     }
     assert.deepEqual(errors,[]);

@@ -241,3 +241,134 @@ fn render_solignac() -> Result<()> {
     }
     Ok(())
 }
+
+#[derive(serde::Deserialize)]
+struct Recital {
+    organ: String,
+    piece: usize,
+    output: String,
+    divisions: [(String, Vec<String>); 3],
+}
+
+#[test]
+#[ignore = "requires local recital instruments and performance manifest"]
+fn render_recital() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = root.join("reference/Lab/music");
+    let program: Vec<Piece> = serde_json::from_slice(&fs::read(dir.join("program.json"))?)?;
+    let score: Vec<Recital> =
+        serde_json::from_slice(&fs::read(root.join("tools/listen/recital.json"))?)?;
+    let take = std::env::var("TAKE").ok();
+    let mut rendered = 0;
+    for item in score {
+        if take.as_ref().is_some_and(|name| name != &item.output) {
+            continue;
+        }
+        println!("Rendering {}", item.output);
+        let piece = program
+            .iter()
+            .find(|p| p.id == item.piece)
+            .context("missing piece")?;
+        let mut organ = load::load_organ(&root.join("testsets").join(&item.organ))?;
+        let mut manuals = Vec::new();
+        let mut drawn = Vec::new();
+        for (name, stops) in &item.divisions {
+            let m = organ
+                .manuals
+                .iter()
+                .position(|d| d.name == *name)
+                .with_context(|| format!("missing {name}"))?;
+            manuals.push(m);
+            for stop in stops {
+                let s = organ
+                    .stops
+                    .iter()
+                    .find(|s| s.manual == organ.manuals[m].id && s.name == *stop)
+                    .with_context(|| format!("missing {name} {stop}"))?;
+                drawn.push(s.id);
+            }
+        }
+        // Limit memory to the named stops for these independent registrations.
+        organ.stops.retain(|s| drawn.contains(&s.id));
+        let mut ranks: std::collections::HashSet<_> = organ
+            .stops
+            .iter()
+            .flat_map(|s| s.ranks.iter().map(|r| r.rank))
+            .collect();
+        let mut pending: Vec<_> = ranks.iter().copied().collect();
+        while let Some(id) = pending.pop() {
+            for pipe in &organ.rank(id).context("missing source rank")?.pipes {
+                if let aristide_model::PipeSource::Borrowed(target) = &pipe.source
+                    && ranks.insert(target.rank)
+                {
+                    pending.push(target.rank);
+                }
+            }
+        }
+        organ.ranks.retain(|r| ranks.contains(&r.id));
+        let loaded = crate::bank::build(&organ, RATE as f32, 16, None)?;
+        ensure!(
+            loaded.skipped.is_empty(),
+            "skipped {:?}",
+            loaded.skipped.first()
+        );
+        let mut console = Console::new(organ, loaded.specs, drawn.clone(), RATE as f32);
+        console.set_attack_options(loaded.attack_options);
+        console.set_home(loaded.home.map(Arc::new));
+        console.set_noises(false, 0.);
+        let (mut engine, mut handle) = Engine::new(RATE as f32, Arc::new(loaded.bank));
+        let wind = aristide_engine::wind::WindParams {
+            sag_depth: 0.,
+            flow_noise: 0.,
+            ..Default::default()
+        };
+        configure_engine(&mut handle, &[], Some(wind), &[], 0, Vec::new());
+        let mut held = std::collections::BTreeSet::new();
+        let mut keys = std::collections::BTreeSet::new();
+        let mut events = Vec::new();
+        for &(t, m, k, v) in &piece.events {
+            ensure!(t <= piece.duration && m < 3 && v <= 1, "bad score event");
+            let key = (manuals[m], k);
+            ensure!(
+                if v == 1 {
+                    held.insert(key)
+                } else {
+                    held.remove(&key)
+                },
+                "unpaired note"
+            );
+            keys.insert(key);
+            events.push((t, manuals[m], k, v == 1));
+        }
+        ensure!(
+            held.is_empty() && events.is_sorted_by_key(|e| e.0),
+            "invalid performance"
+        );
+
+        for (m, k) in keys {
+            ensure!(
+                !console.note_on_manual(m, k, 100).0.is_empty(),
+                "silent manual {m} key {k}"
+            );
+            console.note_off_manual(m, k);
+        }
+
+        console.reset_take();
+        for stop in drawn {
+            console.set_drawn(stop, true);
+        }
+        let audio = render_events(
+            &mut console,
+            &mut engine,
+            &mut handle,
+            events,
+            piece.duration,
+            Study::Still,
+        )?;
+        let gain = level(&audio)?.context("silent performance")?;
+        wav(&dir.join(format!("{}.wav", item.output)), &audio, gain)?;
+        rendered += 1;
+    }
+    ensure!(rendered > 0, "no matching recital take");
+    Ok(())
+}

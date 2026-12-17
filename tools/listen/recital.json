@@ -1,0 +1,14 @@
+[
+  {"organ":"BureaChurch/BureaChurch.organ","piece":1,"output":"Burea-1","divisions":[
+    ["Pedal",["Subbas 16'","Principal 8'"]],["Huvudverk",["Principal 8'","Oktava 4'","Oktava 2'","Mixtur V"]],["Svällverk",[]]]},
+  {"organ":"BureaChurch/BureaChurch.organ","piece":6,"output":"Burea-6","divisions":[
+    ["Pedal",["Subbas 16'","Principal 8'","Basun 16'"]],["Huvudverk",["Principal 8'","Oktava 4'","Oktava 2'","Mixtur V","Trumpet 8'"]],["Svällverk",["Salicional 8'","Rörflöjt 8'","Principal 4'"]]]},
+  {"organ":"PiteaMHS20250727/PiteaMHS_MultipleReleases.organ","piece":0,"output":"Pitea-0","divisions":[
+    ["Pedal",["SUBBAS 16'","OKTAVA 8'"]],["Huvudverk",["PRINCIPAL 8'","OKTAVA 4'","OKTAVA 2'","MIXTUR IV"]],["Positiv",["GEDACKT 8'","PRINCIPAL 4'"]]]},
+  {"organ":"PiteaMHS20250727/PiteaMHS_MultipleReleases.organ","piece":6,"output":"Pitea-6","divisions":[
+    ["Pedal",["SUBBAS 16'","OKTAVA 8'","BASUN 16'"]],["Huvudverk",["PRINCIPAL 8'","OKTAVA 4'","OKTAVA 2'","MIXTUR IV","TRUMPET 8'"]],["Positiv",["GEDACKT 8'","PRINCIPAL 4'"]]]},
+  {"organ":"PiteaMHS20250727/PiteaMHS_MultipleReleases.organ","piece":5,"output":"Pitea-5","divisions":[
+    ["Pedal",["SUBBAS 16'"]],["Positiv",["FL.D'AMORE 8'"]],["Svällverk",["BORDUNA 8'","OBOE 8'"]]]},
+  {"organ":"NorrfjardenChurch/NorrfjardenChurch.organ","piece":5,"output":"Norrfjarden-5","divisions":[
+    ["Pedahl",["Under Bass 16'"]],["Rückpositief",["Flött 8'"]],["Hauptwerck",["Principal 8'","Spitz flött 4'"]]]}
+]

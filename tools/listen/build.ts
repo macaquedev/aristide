@@ -61,15 +61,31 @@ if (curated) {
     studies.push({title,ids:variants.slice(i*2,i*2+2),labels:['Original',title]});
   });
 }
-const music: Row[] = [];
-const bach = ['Solignac-Foundations','Solignac-PleinJeu','0-Still'].map(n=>'Lab/music/'+n+'.wav');
-if (curated && bach.slice(0,2).every(path=>existsSync(join(root,path)))) {
-  const [light,full] = bach.slice(0,2).map(add);
-  music.push({title:'Solignac',ids:[light,full],labels:['8′ + 4′','Plein jeu']});
-  if (existsSync(join(root,bach[2]))) {
-    music.push({title:'Two organs',ids:[add(bach[2]),full],labels:['GrandOrgue demo','Solignac']});
-  }
+const music: (Row & {key:string, work:string, player:string, detail:string[]})[] = [];
+function performance(key:string, title:string, work:string, player:string,
+                     files:string[], labels:string[], detail:string[]) {
+  const paths = files.map(n=>'Lab/music/'+n+'.wav');
+  if (!curated || !paths.every(path=>existsSync(join(root,path)))) return;
+  const ids = paths.map(add);
+  if (clips[ids[0]].seconds !== clips[ids[1]].seconds) throw Error('Mismatched takes: '+title);
+  music.push({key,title,work,player,ids,labels,detail});
 }
+const fugue='Bach · Fugue in G minor', widor='Widor · Toccata', bach='Bach · Toccata in D minor';
+const plein='Solignac · Bourdon 8′ + Prestant 4′ + Doublette 2′ + Plein Jeu';
+performance('542','Solignac',fugue,'R. Diodati',['Solignac-Foundations','Solignac-PleinJeu'],
+  ['8′ + 4′','Plein jeu'],['Solignac · Bourdon 8′ + Prestant 4′',plein]);
+performance('542','Bach · BWV 542',fugue,'R. Diodati',['Solignac-PleinJeu','Pitea-0'],
+  ['Solignac','Piteå'],[plein,'Piteå · Principal chorus']);
+performance('widor','Widor · Symphony V',widor,'W. Shattuck · sequenced',['Burea-6','Pitea-6'],
+  ['Bureå','Piteå'],['Bureå · Chorus and reeds','Piteå · Chorus and reeds']);
+performance('franck','Franck · Cantabile','Franck · Cantabile','A. Amici',['Pitea-5','Norrfjarden-5'],
+  ['Piteå','Norrfjärden'],['Piteå · Oboe and flutes','Norrfjärden · Principal and flutes']);
+performance('565','Bach · Bureå',bach,'R. Diodati',['Burea-1','Burea-1-GO'],
+  ['Aristide','GrandOrgue'],['Bureå · Principal chorus','Bureå · Principal chorus']);
+performance('widor','Widor · Bureå',widor,'W. Shattuck · sequenced',['Burea-6','Burea-6-GO'],
+  ['Aristide','GrandOrgue'],['Bureå · Chorus and reeds','Bureå · Chorus and reeds']);
+performance('542','Bach · Demo organ',fugue,'R. Diodati',['0-Still','Solignac-PleinJeu'],
+  ['GrandOrgue demo','Solignac'],['GrandOrgue demo · Two manuals + pedal',plein]);
 const model = JSON.stringify({clips,library,compare,studies,chapters,music}).replaceAll('<','\\u003c');
 const hasLab = existsSync(join(root,'Lab/public.json'));
 const html = readFileSync(join(import.meta.dir,'player.html'),'utf8').replace('/*LIBRARY*/',()=>model)
