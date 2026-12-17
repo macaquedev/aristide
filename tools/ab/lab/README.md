@@ -217,3 +217,30 @@ Set the duration to `2 * piece.duration - 6000` ms so the post-roll stays
 six seconds. Keep the renderer and sample rates unchanged. Save as
 `N-Slow.wav` and `N-SlowTight.wav`. Rebuild as above. The lab requires
 all ten files if the tuning comparison is present.
+
+## Release joins
+
+Run `OPENBLAS_NUM_THREADS=1 python3 -B tools/ab/lab/joins.py` with NumPy,
+SciPy, wvunpack and the three 44.1 kHz WavPack sets named in `RANKS` under
+`testsets/`. This standalone experiment writes `target/release-joins.csv`.
+It never opens an audio device.
+
+For each eligible file, compare stereo power in the 10 ms after its cue
+with the preceding 10 ms. Repeat that measurement after joining a different
+stretch of the same pipe to the tail. A uses a 10 ms smoothstep crossfade.
+B adds a shared stereo gain of up to 3 dB to compensate for cancellation.
+Both use the same phase search over one period of the strongest partial.
+The live engine and the Widor render can estimate phase differently.
+
+Each row averages three absolute errors in dB relative to the original
+change. Lower is closer. Held trials start the join 250, 500 and 750 ms
+before the original cue. For Norrfjärden's separate layers, try 100, 120
+and 140 ms into the main sample for rel00150 and 170, 200 and 230 ms for
+rel00500. These durations model playing the passage. They do not specify
+how long the player held a key during recording. Exclude generated Piteå
+layers and files without a single cue and enough surrounding audio.
+
+The unit is a sample file, including alternate takes and split keys.
+A cue marks the sample editor's transition. The measurement cannot tell
+whether that point coincided with the physical key lift, whether a file
+was edited, or whether the tone and decay sound natural in the room.
