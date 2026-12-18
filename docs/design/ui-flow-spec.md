@@ -98,6 +98,14 @@ can branch, merge, remember state and schedule events. Make them reusable
 and shareable with a few exposed controls. Aim to support musical experiments
 inside Aristide without requiring Max or any other external program.
 
+**Modulation.** Connect a source to one or more parameters directly.
+Set the amount and direction separately for each destination. Keep the
+base setting editable and show the resulting value while playing.
+A movement through an assigned modulation is distinct from a new
+instruction that takes over the base value. A musician can use a
+ready-made behaviour, inspect the controls and connections that make
+it work, and adapt them without rebuilding it.
+
 Keep musical logic, spatial relationships and acoustic modelling distinct.
 For example, a circuit can move a virtual rank, its position determines its
 distance from a listener, and the acoustic model determines what arrives
@@ -254,6 +262,47 @@ either leaves the other's settings in place.
 - Combinations live in named sets ("Franck Choral 3", "Sunday"), chosen from a dropdown beside the pistons and saved separately from the instrument. One instrument serves many pieces.
 - A Sequence window shows the stepper as an ordered list that can be reordered, inserted into and labelled.
 - Pistons, Prev and Next can be MIDI-learnt to physical pistons and toe studs.
+
+### Capture and reversal
+
+Let the player define a piston's scope separately from its values.
+Show what it will affect. Support a whole registration, a division,
+a family of stops or a hand-picked selection. Also explore capturing
+recent changes and the differences between two registrations.
+
+A reversible piston remembers what it contributed. If the Bourdon
+is on and a piston adds the Bourdon and Trompette, reversing it retires
+only the Trompette. Keep intervening changes, including a later explicit
+instruction to keep the Trompette on. Apply this principle to other
+parameters too. How overlapping temporary controls interact remains open.
+
+### Registration history
+
+Keep the last N registrations automatically in a bounded local file so
+the player can recover a sound after restarting Aristide. Allow browsing,
+auditioning, returning to the live registration, bookmarking and using
+past registrations in combinations or sequences. Keep saved favourites
+independent of eviction. Store control values without copying samples
+or recording audio. Keep file access off the audio thread.
+
+**Open decisions.** Choose N, the scope of each history file and when
+a change earns an entry. A candidate is to remember each registration
+actually played, group stop edits between phrases, and keep changes made
+under held notes. Continuous pedal and modulation updates should not
+consume the history. Auditioning old entries should not displace them.
+
+### Portable registrations and performances
+
+A reusable console profile maps physical or on-screen controls onto an
+organ. Separately, a portable registration describes a sound to recreate
+on another instrument. Match by musical role, division, family and
+footage across languages. Show substitutions, uncertain matches and
+missing voices. Allow corrections and retain the source registration.
+A similar name alone cannot establish a good tonal match.
+
+A recital can collect pieces with their instruments, console arrangements,
+scores, registrations and independent sequences. A player should be able
+to reuse the same wiring across pieces with different saved values.
 
 ### Independent sequences
 

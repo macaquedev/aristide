@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One pedal, two swell boxes · Aristide</title>
+<style>
+body { background:#101115; color:#f4f5f8; font:16px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums; margin:5vh auto; max-width:640px; padding:0 20px; }
+h1,h2 { font-size:21px; font-weight:600; margin-bottom:0; }
+p { color:#bbbfc9; margin-top:6px; }
+section { border-top:1px solid #383942; padding:16px 0; }
+header,label { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+h2 { margin:0; }
+input { width:100%; margin:0; height:52px; accent-color:#9ab5ff; cursor:pointer; }
+output { color:#9ab5ff; font-weight:600; }
+.track { background:#30333d; margin:10px 0; }
+.fill { background:#9ab5ff; height:9px; }
+small { color:#bbbfc9; }
+a { color:#9ab5ff; }
+</style>
+<main>
+<small>Aristide · Silent demonstration</small>
+<h1>One pedal, two swell boxes</h1>
+<p>Move the pedal. Watch one box open as the other closes.</p>
+<section>
+<label for="pedal">Pedal position <output id="position" for="pedal"></output></label>
+<input id="pedal" type="range" value="50">
+</section>
+<section>
+<header><h2>Récit</h2><output id="recit" for="pedal depth"></output></header>
+<div class="track"><div class="fill" id="upper"></div></div>
+<small>Starts 20% open. Full pedal adds 60 percentage points.</small>
+</section>
+<section>
+<header><h2>Positif</h2><output id="positif" for="pedal depth"></output></header>
+<div class="track"><div class="fill" id="lower"></div></div>
+<small>Starts 60% open. You decide how far the pedal moves it.</small>
+</section>
+<section>
+<label for="depth">Positif movement at full pedal <output id="amount" for="depth"></output></label>
+<input id="depth" type="range" min="-60" max="40" value="-40" step="5">
+<p>Try zero, then +40. Move the pedal again. The Récit keeps its original response.</p>
+<small>Inspired by <a href="https://www.bitwig.com/userguide/latest/the_unified_modulation_system/">Bitwig’s modulation controls</a>. The bars show shutter positions, not loudness.</small>
+</section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+function update() {
+  const pedal = byId('pedal').valueAsNumber;
+  const depth = byId('depth').valueAsNumber;
+  byId('position').value = pedal + '%';
+  byId('amount').value = (depth > 0 ? '+' : '') + depth + ' points';
+  for (const [name, bar, value] of [
+    ['recit', 'upper', 20 + 60 * pedal / 100],
+    ['positif', 'lower', 60 + depth * pedal / 100],
+  ]) {
+    byId(name).value = Math.round(value) + '% open';
+    byId(bar).style.width = value + '%';
+  }
+}
+document.addEventListener('input', update);
+update();
+</script>
+</html>
