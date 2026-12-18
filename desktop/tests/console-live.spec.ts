@@ -45,7 +45,7 @@ test('each manual of the organ is played from the keyboard pressed for it', asyn
   await expect(sheet.getByText(`Press any key on the keyboard for ${organ.manuals[2].name}.`)).toBeVisible();
   await page.screenshot({ path: 'test-results/console-detect-all.png', fullPage: true });
   await sheet.getByRole('button', { name: 'Skip' }).click();
-  await expect(sheet.getByText('Every manual has its keyboard.')).toBeVisible();
+  await expect(sheet.getByText('1 of 3 divisions assigned.')).toBeVisible();
   await sheet.getByRole('button', { name: 'Done' }).click();
   expect(await device(page, organ.manuals[1].idx)).toBe('Computer keyboard');
 

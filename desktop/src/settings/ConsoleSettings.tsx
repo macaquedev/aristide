@@ -69,6 +69,7 @@ function DetectAll({ opened, state, send, close }: { opened: boolean; state: Sna
   const seen = useRef(false);
   const manuals = state.manuals;
   const division = manuals[step];
+  const assigned = manuals.filter(m => state.midi.manuals.some(input => input.idx === m.idx && input.inputs.length)).length;
 
   const listen = (index: number) => {
     setMissed(false);
@@ -95,7 +96,7 @@ function DetectAll({ opened, state, send, close }: { opened: boolean; state: Sna
         const input = state.midi.manuals.find(m => m.idx === manual.idx)?.inputs[0];
         return <Group key={manual.idx} justify="space-between" wrap="nowrap">
           <Text fw={index === step ? 600 : undefined}>{manual.name}</Text>
-          {index < step && <Text size="sm" c={input ? undefined : 'dimmed'}>{input ? `✓ ${input.device}${input.channel ? ` · channel ${input.channel}` : ''}` : 'None'}</Text>}
+          {index < step && <Text size="sm" c={input ? undefined : 'dimmed'}>{input ? `✓ ${input.device}${input.channel ? ` · channel ${input.channel}` : ''}` : 'Unassigned'}</Text>}
         </Group>;
       })}
       {division ? <>
@@ -103,7 +104,7 @@ function DetectAll({ opened, state, send, close }: { opened: boolean; state: Sna
         <Text size="sm" c="dimmed">A letter key picks the computer keyboard.</Text>
         <Group>{missed && <Button variant="default" onClick={() => listen(step)}>Try again</Button>}
           <Button variant="default" onClick={() => go(step + 1)}>Skip</Button></Group>
-      </> : <Text fw={600}>Every manual has its keyboard.</Text>}
+      </> : <Text fw={600}>{assigned} of {manuals.length} divisions assigned.</Text>}
       <Group justify="flex-end"><Button onClick={finish}>{division ? 'Stop' : 'Done'}</Button></Group>
     </Stack>
   </Drawer>;
