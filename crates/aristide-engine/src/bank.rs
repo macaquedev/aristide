@@ -188,11 +188,8 @@ pub struct Sample {
     /// rate does not transpose (Rucz 2015; Angster and Miklos). Voices
     /// use this to gain-compensate so ring time stays key-invariant.
     tail_decay_db_per_s: f32,
-    /// Level of the tail's final stretch relative to its loudest stretch,
-    /// in dB (≤ 0). A recording truncated mid-decay — or a mislabeled
-    /// release that never decays — is still audible when the data runs
-    /// out, and the voice would end in a hard cut. Voices add whatever
-    /// extra decay settles the tail to silence by EOF.
+    /// Final measured window relative to the loudest one, in dB.
+    /// Retained for diagnostics and compatibility with existing caches.
     tail_eof_level_db: f32,
     /// Frame where playback starts (ODF `AttackStart`; 0 = the file's
     /// first frame) — lead-in the producer marked as not-the-note.

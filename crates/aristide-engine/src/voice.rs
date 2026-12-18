@@ -1277,9 +1277,8 @@ impl SampledVoice {
         } else {
             pitch_scaled_fade_step(sample, self.cursor.rate, output_rate, age_ms)
         };
-        let decay =
-            self.tail_decay_factor(sample, tail_seconds, staccato_extra_db_per_s, output_rate);
-        self.release.tail_decay = decay;
+        self.release.tail_decay =
+            self.tail_decay_factor(sample, staccato_extra_db_per_s, output_rate);
         self.release.fade = 0.0;
         self.phase = SamplePhase::Crossfade;
     }
@@ -1331,19 +1330,11 @@ impl SampledVoice {
         (1.0 - charge) * 25.0
     }
 
-    /// Repitching by R also plays the recorded room decay R× too fast
-    /// (or slow) — ring time must not depend on the key, so compensate
-    /// the measured tail decay rate with a per-frame gain factor.
-    /// Down-repitched pipes were the "bell": their tails rang up to 40 %
-    /// too long. A tail still audible when its recording runs out ends
-    /// in a hard cut — the demo set's mixture has a rank 50 dB hot at
-    /// EOF that rings bell-like and then vanishes — so add whatever
-    /// decay settles the tail to ≈ -60 dB by EOF, counting the level the
-    /// decay compensation adds back.
+    /// Compensate for repitching and short holds. A loud ending should
+    /// only affect the final frames, handled separately by apply_eof_guard.
     fn tail_decay_factor(
         &self,
         sample: &Sample,
-        tail_seconds: f32,
         staccato_extra_db_per_s: f32,
         output_rate: f32,
     ) -> f32 {
@@ -1354,14 +1345,7 @@ impl SampledVoice {
         } else {
             0.0
         };
-        let out_tail_seconds = tail_seconds / repitch.max(0.01);
-        let settle_db_per_s = if out_tail_seconds > 0.3 {
-            let eof_db = sample.tail_eof_level_db() + comp_db_per_s * out_tail_seconds;
-            ((eof_db + 60.0) / out_tail_seconds).clamp(0.0, 60.0)
-        } else {
-            0.0
-        };
-        let db_per_s = comp_db_per_s - staccato_extra_db_per_s - settle_db_per_s;
+        let db_per_s = comp_db_per_s - staccato_extra_db_per_s;
         if db_per_s.abs() > 0.01 {
             10.0f32.powf(db_per_s / (20.0 * output_rate))
         } else {

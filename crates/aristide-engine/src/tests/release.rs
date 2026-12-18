@@ -43,6 +43,46 @@ fn embedded_release_preserves_the_recorded_pitch_change() {
 }
 
 #[test]
+fn a_loud_file_ending_only_fades_near_the_end() {
+    // Swell back to the original level before a deliberately abrupt EOF.
+    // The last part of the recording must not attenuate the earlier music.
+    let mut data = vec![0.5; 48_000];
+    data[30_000..36_000].fill(0.25);
+    let pipe = Sample::new(data, 1, 48_000.0, Some((0, 24_000)), 24_000).unwrap();
+    let mut bank = SampleBank::default();
+    bank.push(pipe);
+    let (mut engine, mut handle) = Engine::new(48_000.0, Arc::new(bank));
+    engine.set_release_stagger(0.0);
+    handle.send(Command::StartVoice {
+        handle: 1,
+        sample: 0,
+        rate: 1.0,
+        gain: 1.0,
+        group: 0,
+        wind_weight: 0.0,
+        brightness: 0.0,
+        voicing_tilt: 1.0,
+        enclosures: [ENCLOSURE_NONE; MAX_VOICE_ENCLOSURES],
+        bus: 0,
+        delay_frames: 0,
+        end_frames: 0,
+        nominal_hz: 0.0,
+    });
+    render(&mut engine, 24_000);
+    handle.send(Command::StopVoice { handle: 1 });
+    let tail = render(&mut engine, 24_100);
+    let level = tail[2 * 4_000];
+    assert!(level > 0.01);
+    assert!((tail[2 * 9_000] / level - 0.5).abs() < 0.001);
+    assert!((tail[2 * 20_000] / level - 1.0).abs() < 0.001);
+    // The final guard still brings a nonzero ending smoothly to silence.
+    for pair in tail[2 * 21_000..].windows(3) {
+        assert!((pair[2] - pair[0]).abs() < level * 0.001);
+    }
+    assert!(tail[2 * 24_000..].iter().all(|&s| s == 0.0));
+}
+
+#[test]
 fn released_voice_splices_to_tail_and_ends() {
     let (mut engine, mut handle) = Engine::new(100.0, test_bank());
     engine.set_release_stagger(0.0);

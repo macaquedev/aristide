@@ -333,10 +333,11 @@ renders with the uninterrupted stereo file distributed by the producer.
 * **Loop** uses the first recorded loop. A loop ending after the cue may
   wrap only during the crossfade or never wrap.
 * **Padded** repeats Loop with one second of zeros appended in memory,
-  then discards the extension. This changes the end-of-file measurement
-  used by `tail_decay_factor` in `voice.rs`. The holds exceed the room
-  charge threshold and playback is at unity rate. The probe requires
-  identical pre-release audio between Loop and Padded.
+  then discards the extension. This changes the end-of-file measurement.
+  The holds exceed the room charge threshold and playback is at unity
+  rate. The probe requires identical pre-release audio between Loop and
+  Padded. With the extra decay removed, their first 400 ms of release
+  should also agree for these recordings.
 
 For each splice, subtract the source level from the rendered level in
 20 ms stereo RMS windows. The CSV gives the signed first window, mean
@@ -345,7 +346,7 @@ values mean quieter playback. A phase change alone can produce a large
 waveform residual, so the splice comparison uses levels. It cannot
 detect every click or tell whether the timbre is convincing.
 
-#### Baseline on 18 December 2026
+#### Baseline before removing extra decay on 18 December 2026
 
 Medians across eight keys per principal rank (4′ at Bygdsiljum, 8′
 elsewhere). The last three columns show mean absolute level error in dB.
@@ -360,7 +361,7 @@ elsewhere). The last three columns show mean absolute level error in dB.
 
 At 100–400 ms, the median signed Loop difference was −2.96 dB at
 Jukkasjärvi and −2.04 dB at Piteå. Padding changed these to −0.20
-and +0.44 dB. The engine can attenuate an embedded tail well before
+and +0.44 dB. The old engine attenuated some embedded tails well before
 EOF. Padding is a diagnostic control. It can leave an audible cut at
 the actual end, which this 400 ms measure does not score.
 

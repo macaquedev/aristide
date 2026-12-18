@@ -131,3 +131,18 @@ reference renders byte for byte in normal and reduced processing modes.
 Rerendering the three normal Widor takes after both fixes changed zero
 24-bit PCM frames on all three organs. These defects are independent of
 the measured difference between the forced and dedicated releases above.
+
+## 18 December 2026 · Embedded release endings
+
+The extra decay for loud endings described in the audit above is now
+removed. The goal was to prevent a click when a recording stops while
+still audible. Estimating a fade from its final level changed the music
+from the moment of key-up. The existing guard already brings the last
+2,048 source frames down to silence. It still handles short recordings.
+
+This playback change leaves the recordings, definitions and cache format
+intact. It preserves release selection, level matching, short-note room
+charge and repitch compensation. The [recording reference](../../tools/ab/lab/README.md#uninterrupted-recording-reference)
+compares five organs against their own embedded tails. In the Bach BWV 542
+listening comparison the listener heard no clear difference on Jukkasjärvi
+and tentatively preferred the new playback on Norrfjärden.
