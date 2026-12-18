@@ -99,7 +99,7 @@ export function SoundPanel({ organ, offerUndo, openSettings }: { organ: string; 
 
   return <div className="route-panel">
     <Group className="route-header" justify="space-between">
-      <Text fw={600}>Sound</Text>
+      <Text size="lg" fs="italic">Speaker routing</Text>
       <Button variant="default" onClick={openSettings}>Speakers</Button>
     </Group>
     <div className="route-scroll">

@@ -61,3 +61,12 @@ test('Sound connects, re-levels and disconnects', { tag: '@smoke' }, async ({ pa
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect.poll(() => requests.at(-1)).toMatch(/^\/api\/routing\?manual=0&sends=Main%3A0%2CRear%3A-/);
 });
+
+test('Speakers opens the output assignments directly', async ({ page }) => {
+  await rig(page);
+  await page.getByRole('button', { name: 'Speakers', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Speakers' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Rear left channel')).toBeVisible();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.locator('.play')).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActionIcon, Button, Group, NumberInput, SegmentedControl, Stack, Tabs, Text, TextInput, useMantineColorScheme } from '@mantine/core';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { endpoint, request, type Snapshot } from '../api';
 import type { Routing } from '../sound/SoundPanel';
 import { ConsoleSettings } from './ConsoleSettings';
@@ -8,20 +8,21 @@ import { ConsoleSettings } from './ConsoleSettings';
 type Send = (path: string, values?: Record<string, string | number>) => Promise<Snapshot>;
 
 /** Settings: Aristide itself and the room, whatever organ is loaded. */
-export function SettingsPanel({ state, send, back, density, changeDensity }: {
-  state?: Snapshot; send: Send; back: () => void; density: string; changeDensity: (value: string) => void;
+export function SettingsPanel({ state, send, initialTab, density, changeDensity }: {
+  state?: Snapshot; send: Send; initialTab?: string; density: string; changeDensity: (value: string) => void;
 }) {
-  const [tab, setTab] = useState<string | null>(() => { try { return localStorage.getItem('aristide-settings-tab') ?? 'console'; } catch { return 'console'; } });
+  const [tab, setTab] = useState<string | null>(() => { if (initialTab) return initialTab; try { return localStorage.getItem('aristide-settings-tab') ?? 'console'; } catch { return 'console'; } });
   const choose = (value: string | null) => { setTab(value); try { if (value) localStorage.setItem('aristide-settings-tab', value); } catch { /* per-viewer convenience only */ } };
-  return <Stack p="lg">
-    <Group><Button variant="subtle" leftSection={<ArrowLeft size={18}/>} onClick={back}>Play</Button><Text fw={600}>Settings</Text></Group>
-    <Tabs value={tab} onChange={choose} keepMounted={false}>
-      <Tabs.List><Tabs.Tab value="console">Console</Tabs.Tab><Tabs.Tab value="speakers">Speakers</Tabs.Tab><Tabs.Tab value="appearance">Appearance</Tabs.Tab></Tabs.List>
+  return <Tabs className="preferences" value={tab} onChange={choose} keepMounted={false}>
+      <Tabs.List>
+        <Tabs.Tab value="console">Console</Tabs.Tab>
+        <Tabs.Tab value="speakers">Speakers</Tabs.Tab>
+        <Tabs.Tab value="appearance">Appearance</Tabs.Tab>
+      </Tabs.List>
       <Tabs.Panel value="console" pt="md">{state ? <ConsoleSettings state={state} send={send}/> : <Text c="dimmed">Connecting to the sound engine…</Text>}</Tabs.Panel>
       <Tabs.Panel value="speakers" pt="md">{state ? <SpeakerSettings/> : <Text c="dimmed">Connecting to the sound engine…</Text>}</Tabs.Panel>
       <Tabs.Panel value="appearance" pt="md"><Appearance density={density} changeDensity={changeDensity}/></Tabs.Panel>
-    </Tabs>
-  </Stack>;
+  </Tabs>;
 }
 
 function Appearance({ density, changeDensity }: { density: string; changeDensity: (value: string) => void }) {

@@ -18,7 +18,7 @@ test('Organ edits a stop rule live without interrupting a held note', async ({ p
   await page.request.post('/api/note?manual=1&key=60&on=1');
 
   // The stop editor opens through the stop.
-  const knob = page.getByRole('button', { name: new RegExp(`^${stop.name}`) }).first();
+  const knob = page.getByRole('button', { name: stop.name.replace(/'$/, '′') }).first();
   await knob.click({ button: 'right' });
   await expect(page.locator('.roll-stop-name')).toContainText(stop.name);
   await expect(page.getByText(/1 voice per key|voices per key/)).toBeVisible();

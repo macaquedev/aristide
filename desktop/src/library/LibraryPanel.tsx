@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActionIcon, Badge, Button, Group, Loader, Menu, Modal, Paper, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Button, Group, Loader, Menu, Modal, Paper, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { EllipsisVertical, FilePlus, FolderOpen, Pencil, Search, Trash2 } from 'lucide-react';
 import { canPickFiles, organFiles, pickFile, request, type LibraryEntry, type Snapshot } from '../api';
 import './library.css';
@@ -10,6 +10,7 @@ type Send = (path: string, values?: Record<string, string | number>) => Promise<
 export function LibraryPanel({ state, send, load, create, play }: { state?: Snapshot; send: Send; load: (path: string) => void; create: (name: string) => Promise<unknown>; play: () => void }) {
   const library = state?.library ?? [];
   const [details, setDetails] = useState<Record<string, Details>>({});
+  const [alphabetical, setAlphabetical] = useState(false);
   const [query, setQuery] = useState('');
   const [naming, setNaming] = useState(false);
   const [renaming, setRenaming] = useState<string>();
@@ -21,40 +22,48 @@ export function LibraryPanel({ state, send, load, create, play }: { state?: Snap
   }, [listed]);
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase();
-    if (!words) return library;
-    return library.filter(entry => `${entry.name} ${details[entry.path]?.format ?? ''} ${details[entry.path]?.location ?? ''}`.toLowerCase().includes(words));
-  }, [library, details, query]);
+    const matches = library.filter(entry => `${entry.name} ${details[entry.path]?.format ?? ''} ${details[entry.path]?.location ?? ''}`.toLowerCase().includes(words));
+    return alphabetical ? matches.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : matches;
+  }, [library, details, query, alphabetical]);
 
   const remove = (entry: LibraryEntry) => {
     setDeleting(undefined);
     send('library/delete', { path: entry.path }).catch(() => setFailure(`${entry.name} could not be deleted. Check that its file is not read-only, then try again.`));
   };
 
-  return <Stack className="library" gap="md">
-    <Group justify="space-between">
-      <Text fw={600} size="lg">Library</Text>
-      <Group gap="xs">
-        {library.length > 6 && <TextInput aria-label="Search organs" placeholder="Search" leftSection={<Search size={16}/>} value={query} onChange={e => setQuery(e.currentTarget.value)}/>}
+  return <div className="library">
+    <aside>
+      <Stack>
+        <Button leftSection={<FolderOpen size={18}/>} disabled={!canPickFiles || Boolean(state?.loading)}
+          aria-label="Load from GrandOrgue/Hauptwerk" title={canPickFiles ? 'GrandOrgue or unencrypted Hauptwerk' : 'Open the desktop app to choose a file'}
+          onClick={() => void pickFile('Load from GrandOrgue/Hauptwerk', organFiles).then(path => path && load(path))}>Open organ file</Button>
         <Button variant="default" leftSection={<FilePlus size={18}/>} onClick={() => setNaming(true)} disabled={naming || Boolean(state?.loading)}>New organ</Button>
-        <Button leftSection={<FolderOpen size={18}/>} disabled={!canPickFiles} title={canPickFiles ? undefined : 'Open the Aristide desktop app to choose a file'}
-          onClick={() => void pickFile('Load from GrandOrgue/Hauptwerk', organFiles).then(path => path && load(path))}>Load from GrandOrgue/Hauptwerk</Button>
+      </Stack>
+    </aside>
+    <Stack gap="md" className="catalogue">
+    {library.length > 0 && <Group justify="space-between">
+      <TextInput aria-label="Search organs" placeholder="Search organs" leftSection={<Search size={16}/>} value={query} onChange={e => setQuery(e.currentTarget.value)}/>
+      <Group gap={0} aria-label="Order">
+        <Button variant="subtle" color={alphabetical ? 'gray' : undefined} aria-pressed={!alphabetical} onClick={() => setAlphabetical(false)}>Recent</Button>
+        <Button variant="subtle" color={alphabetical ? undefined : 'gray'} aria-pressed={alphabetical} onClick={() => setAlphabetical(true)}>A–Z</Button>
       </Group>
-    </Group>
+    </Group>}
     {state?.loading && <Paper withBorder p="md"><Group><Loader size="sm"/><Text>{state.loading}</Text></Group></Paper>}
     {naming && <Paper withBorder className="library-row">
       <NameForm name="" action="Create" failure="The organ could not be created. Try another name." submit={create} done={() => setNaming(false)}/>
     </Paper>}
-    {library.length > 0 && <Paper withBorder className="library-list" role="list">
+    {library.length > 0 && <div className="library-list" role="list">
       {shown.map(entry => <LibraryRow key={entry.path} entry={entry} details={details[entry.path]} busy={Boolean(state?.loading)}
         renaming={renaming === entry.path} startRename={() => setRenaming(entry.path)} stopRename={() => setRenaming(undefined)}
         rename={name => send('library/rename', { path: entry.path, name })}
         open={() => entry.loaded ? play() : load(entry.path)} askDelete={() => setDeleting(entry)}/>)}
       {!shown.length && <Text c="dimmed" p="md">No organ matches “{query.trim()}”.</Text>}
-    </Paper>}
+    </div>}
     {!library.length && !state?.loading && !naming && <Stack align="center" gap="xs" py="xl">
       <Text fw={600}>No organs yet</Text>
       <Text c="dimmed" size="sm">GrandOrgue and unencrypted Hauptwerk organs</Text>
     </Stack>}
+    </Stack>
     <Modal opened={Boolean(deleting)} onClose={() => setDeleting(undefined)} title={`Are you sure you want to delete ${deleting?.name}?`}>
       <Stack>
         <Text>{deleting?.owned
@@ -69,7 +78,7 @@ export function LibraryPanel({ state, send, load, create, play }: { state?: Snap
     <Modal opened={Boolean(failure)} onClose={() => setFailure(undefined)} title="Organ not deleted">
       <Stack><Text>{failure}</Text><Button onClick={() => setFailure(undefined)}>Close</Button></Stack>
     </Modal>
-  </Stack>;
+  </div>;
 }
 
 function LibraryRow({ entry, details, busy, renaming, startRename, stopRename, rename, open, askDelete }: {
@@ -80,12 +89,12 @@ function LibraryRow({ entry, details, busy, renaming, startRename, stopRename, r
   return <div className="library-row" role="listitem" data-loaded={entry.loaded || undefined}>
     {renaming ? <NameForm name={entry.name} action="Save" failure="Another organ has this name, or its file is read-only." submit={rename} done={stopRename}/>
       : <UnstyledButton className="library-open" onClick={open} disabled={busy && !entry.loaded} aria-label={entry.loaded ? `${entry.name}, playing` : `Load ${entry.name}`}>
-        <Text fw={600} truncate="end">{entry.name}</Text>
+        <span className="library-name">{entry.name}</span>
         {meta.length > 0 && <Text component="div" size="sm" c="dimmed" className="library-meta" title={details?.location ?? undefined}>
           {meta.map((part, i) => <span key={i} data-location={part === details?.location || undefined}>{part}</span>)}
         </Text>}
       </UnstyledButton>}
-    {!renaming && entry.loaded && <Badge variant="light" size="lg">Playing</Badge>}
+    {!renaming && entry.loaded && <i className="playing">Playing</i>}
     {!renaming && <Menu position="bottom-end" withinPortal>
       <Menu.Target><ActionIcon variant="subtle" color="gray" size={48} aria-label={`${entry.name} actions`}><EllipsisVertical size={20}/></ActionIcon></Menu.Target>
       <Menu.Dropdown>

@@ -38,7 +38,7 @@ export function ConsoleSettings({ state, send }: { state: Snapshot; send: Send }
         data={Array.from({ length: 128 }, (_, i) => ({ value: String(i + 1), label: String(i + 1),
           disabled: Object.keys(state.midi.keyboards ?? {}).some(id => Number(id) > i + 1) }))}
         onChange={v => v && void act('midi/keyboard_count', { count: v }, 'The keyboard count could not be changed.')}/>
-      <Text c="dimmed">Choose what each keyboard plays in Organ → Connections.</Text>
+      <Text c="dimmed">Choose what each keyboard plays in Play → Connections.</Text>
     </Group>
     {failure && <Text c="red">{failure}</Text>}
     <DetectAll opened={detecting} state={state} send={send} close={() => setDetecting(false)}/>

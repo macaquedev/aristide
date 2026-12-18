@@ -87,3 +87,17 @@ test('Load from GrandOrgue/Hauptwerk loads the file chosen in the system picker'
   await page.getByRole('button', { name: 'Load from GrandOrgue/Hauptwerk' }).click();
   await expect.poll(() => requests).toEqual(['/api/organ/load?path=/sets/abbey.organ']);
 });
+
+test('catalogue sorts, filters by folder, then restores recent order', async ({ page }) => {
+  await rig(page);
+  const names = page.locator('.library-name');
+  await page.getByRole('button', { name: 'A–Z' }).click();
+  await expect(names).toHaveText(['Demo', 'Village']);
+  const search = page.getByRole('textbox', { name: 'Search organs' });
+  await search.fill('/sets');
+  await expect(names).toHaveText(['Demo']);
+  await search.clear();
+  await page.getByRole('button', { name: 'Recent' }).click();
+  await expect(names).toHaveText(['Village', 'Demo']);
+  await page.screenshot({ path: 'test-results/catalogue.png' });
+});

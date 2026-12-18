@@ -1,6 +1,6 @@
 .tuning-desk { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 12px; align-items: start; }
 .tuning-desk.tuning-no-browser { grid-template-columns: minmax(0, 1fr); }
-.tuning-browser { padding: 14px 8px; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-default); background: var(--mantine-color-dark-7); }
+.tuning-browser { padding: 14px 8px; border-inline-end: 1px solid var(--mantine-color-default-border); }
 .tuning-browser > p, .tuning-browser > .mantine-TextInput-root { margin-inline: 6px; }
 .tuning-scope-row { display: flex; gap: 2px; align-items: center; min-width: 0; }
 .scope-indent { width: 22px; flex-shrink: 0; }
@@ -45,11 +45,11 @@
 .tuning-column { flex: 1; min-width: 44px; text-align: center; }
 .tuning-note-track { display: block; position: relative; height: 140px; width: 100%; border: 0; border-right: 1px solid var(--mantine-color-dark-5); background: var(--mantine-color-dark-8); cursor: ns-resize; touch-action: none; }
 .tuning-column.selected .tuning-note-track { background: var(--mantine-color-dark-6); }
-.tuning-note-track:focus-visible { outline: 2px solid var(--mantine-color-blue-5); outline-offset: -2px; }
+.tuning-note-track:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: -2px; }
 .tuning-track-zero { position: absolute; left: 0; right: 0; height: 1px; background: var(--mantine-color-gray-6); }
 .tuning-track-bar { position: absolute; width: 40%; left: 30%; background: var(--mantine-color-gray-6); }
 .tuning-track-handle { position: absolute; width: 56%; left: 22%; height: 4px; margin-top: -2px; background: var(--mantine-color-gray-5); }
-.tuning-column.selected .tuning-track-bar, .tuning-column.selected .tuning-track-handle { background: var(--mantine-color-blue-5); }
+.tuning-column.selected .tuning-track-bar, .tuning-column.selected .tuning-track-handle { background: var(--mantine-primary-color-filled); }
 .tuning-note-label { margin-top: 8px; }
 .tuning-note-value { font-variant-numeric: tabular-nums; }
 .study-compact .tuning-module { padding: 10px 12px; }

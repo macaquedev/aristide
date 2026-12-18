@@ -1,4 +1,3 @@
-import { Connections } from './Connections';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { Button, Drawer, Group, Loader, Menu, Modal, SegmentedControl, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { Folder, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -45,7 +44,7 @@ export function OrganPanel({ organ, state, send, stopId, select, offerUndo, open
       setFailure('The sample ending setting could not be saved. Check that the organ file is writable.');
     } finally { setSavingFade(false); }
   };
-  useEffect(() => () => offerUndo(undefined), [organ, offerUndo]);
+  useEffect(() => () => offerUndo(undefined), [offerUndo]);
   const [confirm, setConfirm] = useState<{ title: string; message: string; run: () => void }>();
   const [menu, setMenu] = useState<{ x: number; y: number; target: Selection }>();
   const [renaming, setRenaming] = useState<Selection>();
@@ -182,11 +181,6 @@ export function OrganPanel({ organ, state, send, stopId, select, offerUndo, open
 
   return <div className="organ-panel">
     <nav ref={tree} className="organ-tree" aria-label="Organ" onKeyDown={onTreeKey} data-dragging={drag ? true : undefined}>
-      {state.midi?.connections && <Connections state={state} send={send} offerUndo={offerUndo}/>}
-      {state.sample_end_fade !== undefined && <Switch label="Fade sample endings"
-        description="Applies to new notes. Turning this off may cause clicks."
-        checked={state.sample_end_fade} disabled={busy || savingFade}
-        onKeyDown={event => event.stopPropagation()} onChange={event => void changeFade(event.currentTarget.checked)}/>}
       {manuals.map(manual => { const own = stops.filter(s => s.midx === manual.idx); return <section key={manual.idx} aria-label={manual.name} data-midx={manual.idx}>
         <Button className="organ-division" fullWidth justify="space-between" variant={division?.idx === manual.idx ? 'light' : 'subtle'} color={division?.idx === manual.idx ? undefined : 'gray'}
           data-selected={division?.idx === manual.idx} data-drop={!own.length && drag?.to?.midx === manual.idx ? 'after' : undefined}
@@ -205,6 +199,10 @@ export function OrganPanel({ organ, state, send, stopId, select, offerUndo, open
         <Button className="organ-add" variant="subtle" color="gray" size="compact-sm" leftSection={<Plus size={14}/>} disabled={busy || manuals.length < 2} onClick={() => setAdding({ kind: 'coupler' })}>Add coupler</Button>
       </section>
       <Button variant="default" leftSection={<Plus size={16}/>} disabled={busy} onClick={() => setAdding({ kind: 'division' })}>Add division</Button>
+      {state.sample_end_fade !== undefined && <Switch label="Fade sample endings"
+        description="Applies to new notes. Turning this off may cause clicks."
+        checked={state.sample_end_fade} disabled={busy || savingFade}
+        onKeyDown={event => event.stopPropagation()} onChange={event => void changeFade(event.currentTarget.checked)}/>}
     </nav>
 
     <div className="organ-detail">

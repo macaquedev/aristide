@@ -35,7 +35,7 @@ export function Connections({ state, send, offerUndo }: {
     ? row.keyboards.filter(key => key !== id) : [...row.keyboards, id]);
 
   return <>
-    <Button variant="default" fullWidth onClick={() => setOpened(true)}>Connections</Button>
+    <Button className="connections-trigger" variant="default" onClick={() => setOpened(true)}>Connections</Button>
     <Drawer opened={opened} onClose={() => setOpened(false)} title="Connections" position="right" size="min(850px, 100vw)"
       closeButtonProps={{ 'aria-label': 'Close connections' }}>
       <Stack>
