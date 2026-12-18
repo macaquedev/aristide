@@ -310,3 +310,60 @@ that median to 23 ms. In the continuous render, the median level drop
 from the final 25 ms of the original hold to the 15 ms before the next
 attack fell from 2.43 dB to 0.50 dB. This isolates a possible contributor
 to the perceived cutoffs. It does not rule out a release splice problem.
+
+### Uninterrupted recording reference
+
+Run from the repository root with NumPy, libwavpack and the five local
+sets listed in `recording_reference.py`. The example opens no audio device.
+
+```sh
+cargo build --locked --release -p aristide-server --example recording_reference
+python3 tools/ab/lab/recording_reference.py target/recording-reference.csv
+```
+
+Start one voice at the recording's native rate and send StopVoice at
+the last WAV cue without stagger. Keep source levels. Compare four
+renders with the uninterrupted stereo file distributed by the producer.
+
+* **Straight** plays through key-up without a loop. The residual is the
+  RMS of the waveform difference relative to the source over the full file.
+* **Join** extends the first loop to EOF in memory, exercising the
+  embedded release splice without first jumping back in the recording.
+  Changing loop extent can also affect period estimation.
+* **Loop** uses the first recorded loop. A loop ending after the cue may
+  wrap only during the crossfade or never wrap.
+* **Padded** repeats Loop with one second of zeros appended in memory,
+  then discards the extension. This changes the end-of-file measurement
+  used by `tail_decay_factor` in `voice.rs`. The holds exceed the room
+  charge threshold and playback is at unity rate. The probe requires
+  identical pre-release audio between Loop and Padded.
+
+For each splice, subtract the source level from the rendered level in
+20 ms stereo RMS windows. The CSV gives the signed first window, mean
+absolute error over 0–400 ms, and signed mean over 100–400 ms. Negative
+values mean quieter playback. A phase change alone can produce a large
+waveform residual, so the splice comparison uses levels. It cannot
+detect every click or tell whether the timbre is convincing.
+
+#### Baseline on 18 December 2026
+
+Medians across eight keys per principal rank (4′ at Bygdsiljum, 8′
+elsewhere). The last three columns show mean absolute level error in dB.
+
+| Organ | Straight residual (dB) | Join | Loop | Padded |
+|---|---:|---:|---:|---:|
+| Jukkasjärvi NC | −93.0 | 2.64 | 2.38 | 0.39 |
+| Bygdsiljum | −86.0 | 0.11 | 0.23 | 0.23 |
+| Norrfjärden | −78.3 | 0.27 | 0.34 | 0.35 |
+| Piteå | −71.6 | 1.70 | 1.60 | 0.46 |
+| Bureå | −84.3 | 0.65 | 0.58 | 0.48 |
+
+At 100–400 ms, the median signed Loop difference was −2.96 dB at
+Jukkasjärvi and −2.04 dB at Piteå. Padding changed these to −0.20
+and +0.44 dB. The engine can attenuate an embedded tail well before
+EOF. Padding is a diagnostic control. It can leave an audible cut at
+the actual end, which this 400 ms measure does not score.
+
+The probe bypasses organ definitions, registration, separate short
+releases, streaming and the output device. It cannot establish the
+cause of a fast-passage artifact or fidelity to the building.
