@@ -40,6 +40,8 @@ pub(super) fn note(state: &Mutex<State>, query: &str) -> Reply {
 
 pub(super) fn panic_button(state: &Mutex<State>, _query: &str) -> Reply {
     let mut state = state.lock().expect("state poisoned");
+    state.live_notes.clear();
+    state.held_codes.clear();
     let State {
         engine, control, ..
     } = &mut *state;

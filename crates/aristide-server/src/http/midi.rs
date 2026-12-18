@@ -184,7 +184,11 @@ pub(super) fn assign(state: &Mutex<State>, query: &str) -> Reply {
     });
     let mut state = state.lock().expect("state poisoned");
     state.learn = None;
-    if !state.assign_input(manual, input) {
+    if param(query, "keyboard") == Some("1") {
+        if let Err(err) = state.assign_keyboard(manual, input) {
+            return bad_request(&err);
+        }
+    } else if !state.assign_input(manual, input) {
         return bad_request("no such manual");
     }
     json(state_json_locked(&state))
@@ -216,6 +220,16 @@ pub(super) fn learn(state: &Mutex<State>, query: &str) -> Reply {
     let manuals = state.console().map_or(0, |console| console.manual_states().len());
     match (manual, slot) {
         (Some(manual), _) if param(query, "detect") == Some("1") => {
+            if param(query, "keyboard") == Some("1") {
+                if manual > state.keyboard_count() {
+                    return bad_request("no such keyboard");
+                }
+                state.detect(manual);
+                if let Some(learn) = &mut state.learn {
+                    learn.keyboard = true;
+                }
+                return json(state_json_locked(&state));
+            }
             if manual >= manuals {
                 return bad_request("no such manual");
             }
@@ -364,4 +378,41 @@ pub(super) fn control_learn(state: &Mutex<State>, query: &str) -> Reply {
 pub(super) fn rescan(state: &Mutex<State>, _query: &str) -> Reply {
     crate::request_midi_rescan();
     json(state_json(state))
+}
+
+pub(super) fn connections(state: &Mutex<State>, query: &str) -> Reply {
+    let Some(name) = param(query, "division").map(unescape) else {
+        return bad_request("missing division");
+    };
+    let ids = match param(query, "keys").map(unescape).as_deref() {
+        Some("default") => None,
+        Some("none") => Some(vec![]),
+        Some(keys) => match keys.split(',').map(str::parse).collect::<Result<Vec<usize>, _>>() {
+            Ok(ids) => Some(ids),
+            Err(_) => return bad_request("invalid keyboards"),
+        },
+        None => return bad_request("missing keyboards"),
+    };
+    let mut state = state.lock().expect("state poisoned");
+    if let Err(err) = state.set_connections(&name, ids) {
+        return bad_request(&err);
+    }
+    json(state_json_locked(&state))
+}
+
+pub(super) fn keyboard_count(state: &Mutex<State>, query: &str) -> Reply {
+    let Some(count @ 1..=128) = param(query, "count").and_then(|s| s.parse::<usize>().ok()) else {
+        return bad_request("invalid count");
+    };
+    let mut state = state.lock().expect("state poisoned");
+    let mut config = state.midi_config.clone();
+    if config.keyboards.keys().any(|id| id.parse::<usize>().is_ok_and(|id| id > count)) {
+        return bad_request("disconnect assigned keyboards first");
+    }
+    config.keyboard_count = Some(count);
+    if let Err(err) = state.save_keyboards(config) {
+        return bad_request(&err);
+    }
+    state.learn = None;
+    json(state_json_locked(&state))
 }

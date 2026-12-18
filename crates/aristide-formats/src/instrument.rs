@@ -397,6 +397,9 @@ pub struct EnclosureDef {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MidiDef {
+    /// Division name to digital keyboards. Zero is the pedalboard.
+    #[serde(default)]
+    pub connections: BTreeMap<String, Vec<usize>>,
     /// Producer-style channel suggestions, as in a sidecar.
     #[serde(default)]
     pub channels: Vec<String>,

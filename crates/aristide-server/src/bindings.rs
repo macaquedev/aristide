@@ -177,6 +177,7 @@ impl MidiPort {
 /// actually is.
 #[derive(Clone)]
 pub struct Learn {
+    pub keyboard: bool,
     pub manual: usize,
     /// Which of the manual's inputs to write; past the end appends one.
     pub slot: usize,
@@ -393,12 +394,26 @@ fn connect_all_midi_inputs(
             Err(err) => tracing::warn!("midi: failed to connect to {name}: {err}"),
         }
     }
-    // Routing comes from the config file, keyed by this organ: a device
-    // the player has not placed on THIS instrument is silent, however it
-    // was set on another. Resolving after the whole list is published
-    // keeps a port's id and its routes in step.
+    // Port indices can change on rescan. Keep held notes on surviving
+    // devices and release only the owners that disappeared.
     {
         let mut state = state.lock().expect("state poisoned");
+        let mut gone = Vec::new();
+        for ((old, channel, key), lands) in std::mem::take(&mut state.live_notes) {
+            let new = state.midi_ports.get(old)
+                .and_then(|source| ports.iter().position(|p| p.name == source.name));
+            if let Some(id) = new {
+                state.live_notes.insert((id, channel, key), lands);
+            } else {
+                gone.extend(lands);
+            }
+        }
+        if !gone.is_empty() {
+            gone.sort_unstable();
+            gone.dedup();
+            handle_note_off(&mut state, 0, gone);
+        }
+        state.channel_bend.clear();
         state.midi_ports = ports;
         state.resolve_routes();
         for port in &state.midi_ports {
@@ -467,6 +482,16 @@ fn handle_midi(message: &[u8], port: usize, state: &Mutex<State>) {
         Dispatch::Fallthrough => {}
     }
 
+    // Release the locations captured at press, even after disconnecting.
+    if matches!(state.control, Control::Organ(_))
+        && (status & 0xF0 == 0x80 || (status & 0xF0 == 0x90 && data2 == 0))
+    {
+        if let Some(lands) = state.live_notes.remove(&(port, channel, data1)) {
+            handle_note_off(&mut state, data1, lands);
+        }
+        return;
+    }
+
     // A manual with no input assigned is deaf to everything, including
     // note-offs: it sent no note-ons either, so nothing can hang. The M1
     // test tone has no manuals to assign to and always sounds.
@@ -496,10 +521,14 @@ fn handle_midi(message: &[u8], port: usize, state: &Mutex<State>) {
     }
     match (status & 0xF0, key, data2) {
         (0x90, _, velocity) if velocity > 0 => {
+            if let Some(previous) = state.live_notes.remove(&(port, channel, key)) {
+                let removed = previous.into_iter().filter(|k| !lands.contains(k)).collect();
+                handle_note_off(&mut state, key, removed);
+            }
             handle_note_on(&mut state, port, channel, key, velocity, lands, bend_range);
         }
         (0x80, _, _) | (0x90, _, 0) => {
-            handle_note_off(&mut state, port, channel, key, lands);
+            handle_note_off(&mut state, key, lands);
         }
         // Per-channel pitch bend: MPE's per-note pitch, since a member
         // channel holds one note. 14-bit centre 8192; the input's bend
@@ -623,6 +652,9 @@ fn handle_note_on(
         }),
         Control::Organ(console) => {
             for &(manual, key) in &lands {
+                if live_notes.values().chain(state.held_codes.values()).any(|keys| keys.contains(&(manual, key))) {
+                    continue;
+                }
                 let (starts, retriggered) = console.note_on_manual(manual, key, velocity);
                 for handle in retriggered {
                     send(Command::StopVoice { handle });
@@ -644,8 +676,8 @@ fn handle_note_on(
                         }
                     }
                 }
-                live_notes.insert((port, channel, raw_key), lands);
             }
+            live_notes.insert((port, channel, raw_key), lands);
         }
     }
 }
@@ -655,8 +687,6 @@ fn handle_note_on(
 /// Bass/Melody coupler retargeting the release onto another held key.
 fn handle_note_off(
     state: &mut State,
-    port: usize,
-    channel: u8,
     raw_key: u8,
     lands: Vec<(usize, u16)>,
 ) {
@@ -674,8 +704,10 @@ fn handle_note_off(
     match control {
         Control::Tone => send(Command::NoteOff { key: raw_key }),
         Control::Organ(console) => {
-            live_notes.remove(&(port, channel, raw_key));
             for (manual, key) in lands {
+                if live_notes.values().chain(state.held_codes.values()).any(|keys| keys.contains(&(manual, key))) {
+                    continue;
+                }
                 let (stopped, starts, later) = console.note_off_manual(manual, key);
                 for handle in stopped {
                     send(Command::StopVoice { handle });
@@ -754,6 +786,7 @@ fn handle_all_notes_off(state: &mut State) {
         console.all_off();
     }
     live_notes.clear();
+    state.held_codes.clear();
     send(Command::AllNotesOff);
 }
 
@@ -1381,6 +1414,45 @@ mod tests {
     /// The point of assigning by manual: a plain keyboard that only ever
     /// speaks on channel 1 can still be the second manual.
     #[test]
+    fn digital_keyboard_routes_share_keys_and_survive_rewiring() {
+        let Some((state, _)) = demo_state("Gamba 8'") else { return };
+        let names = state.lock().unwrap().manual_names();
+        for id in [1, 2] {
+            let mut s = state.lock().unwrap();
+            s.detect(id);
+            s.learn.as_mut().unwrap().keyboard = true;
+            drop(s);
+            handle_midi(&[0x90 + id as u8 - 1, 60, 100], 0, &state);
+        }
+        handle_midi(&[0x90, 60, 100], 0, &state);
+        assert_eq!(held_on(&state, 1), [60]);
+        assert!(held_on(&state, 2).is_empty());
+        handle_midi(&[0x80, 60, 0], 0, &state);
+        state.lock().unwrap().set_connections(&names[2], Some(vec![1, 2])).unwrap();
+        handle_midi(&[0x90, 60, 100], 0, &state);
+        handle_midi(&[0x91, 60, 100], 0, &state);
+        assert_eq!(held_on(&state, 1), [60]);
+        assert_eq!(held_on(&state, 2), [60]);
+        state.lock().unwrap().set_connections(&names[1], Some(vec![])).unwrap();
+        state.lock().unwrap().set_connections(&names[2], Some(vec![2])).unwrap();
+        handle_midi(&[0x90, 60, 0], 0, &state);
+        assert!(held_on(&state, 1).is_empty());
+        assert_eq!(held_on(&state, 2), [60]);
+        handle_midi(&[0x81, 60, 0], 0, &state);
+        handle_midi(&[0x90, 61, 100], 0, &state);
+        assert!(held_on(&state, 1).is_empty());
+        assert!(held_on(&state, 2).is_empty());
+        let mut s = state.lock().unwrap();
+        let saved = toml::to_string(&s.midi_config).unwrap();
+        s.midi_config = toml::from_str(&saved).unwrap();
+        s.organ_key = "Another organ".into();
+        s.resolve_routes();
+        drop(s);
+        handle_midi(&[0x90, 62, 100], 0, &state);
+        assert_eq!(held_on(&state, 1), [62]);
+    }
+
+    #[test]
     fn a_keyboard_plays_the_manual_it_is_assigned_to() {
         let Some((state, manual)) = demo_state("Gamba 8'") else {
             return;
@@ -1539,7 +1611,7 @@ mod tests {
         handle_midi(&[0xE0, 0x7F, 0x7F], 0, &state);
         let locked = state.lock().expect("state poisoned");
         assert!(locked.channel_bend.is_empty(), "no range, no bend");
-        assert!(locked.live_notes.is_empty(), "and no tracking");
+        assert_eq!(locked.live_notes.len(), 1, "release ownership still tracked");
     }
 
     /// One DIN cable, several manuals: the channel is what tells them

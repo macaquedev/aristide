@@ -132,6 +132,8 @@ pub(crate) fn respond(
         (Method::Post, "/api/organ/save_as") => organ::save_as,
         (Method::Post, "/api/midi/bind") => midi::bind,
         (Method::Post, "/api/midi/unbind") => midi::unbind,
+        (Method::Post, "/api/midi/connections") => midi::connections,
+        (Method::Post, "/api/midi/keyboard_count") => midi::keyboard_count,
         (Method::Post, "/api/midi/assign") => midi::assign,
         (Method::Post, "/api/midi/learn") => midi::learn,
         (Method::Post, "/api/key") => midi::key,
@@ -2449,9 +2451,34 @@ mod tests {
         );
     }
 
-    /// Auto-detect, as Hauptwerk's: one press on any keyboard and it
-    /// plays that manual. A keyboard already playing another manual
-    /// moves; nothing is left waiting on a question.
+    #[test]
+    fn digital_keyboard_http_learns_and_routes_without_changing_direct_inputs() {
+        let Some(state) = demo_state() else { return };
+        let post = |url| { respond(&state, &Method::Post, url); };
+        let read = || serde_json::from_str::<serde_json::Value>(&state_json(&state)).unwrap();
+        post("/api/midi/keyboard_count?count=4");
+        assert_eq!(read()["midi"]["keyboard_count"], 4);
+        post("/api/midi/learn?keyboard=1&manual=1&detect=1");
+        post("/api/key?code=KeyZ&on=1");
+        post("/api/key?code=KeyZ&on=0");
+        assert_eq!(read()["midi"]["keyboards"]["1"]["device"], crate::COMPUTER_KEYBOARD);
+        post("/api/midi/connections?division=Second%20Manual&keys=1%2C2");
+        post("/api/key?code=KeyZ&on=1");
+        for idx in [1, 2] {
+            assert_eq!(read()["manuals"][idx]["held"].as_array().unwrap().len(), 1);
+        }
+        post("/api/midi/connections?division=Second%20Manual&keys=none");
+        post("/api/key?code=KeyZ&on=0");
+        post("/api/key?code=KeyX&on=1");
+        assert_eq!(read()["manuals"][2]["held"], serde_json::json!([]));
+        post("/api/key?code=KeyX&on=0");
+        post("/api/midi/connections?division=Second%20Manual&keys=default");
+        assert_eq!(read()["midi"]["connections"][2]["keyboards"], serde_json::json!([2]));
+        post("/api/midi/assign?keyboard=1&manual=4&device=Computer%20keyboard");
+        assert!(read()["midi"]["keyboards"]["1"].is_null());
+        assert_eq!(read()["midi"]["manuals"][1]["inputs"], serde_json::json!([]));
+    }
+
     #[test]
     fn detect_assigns_the_keyboard_pressed_and_moves_it() {
         let Some(state) = demo_state() else { return };

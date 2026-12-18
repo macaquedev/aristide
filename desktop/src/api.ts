@@ -22,7 +22,10 @@ export type Snapshot = {
   manual_tuning?: { idx: number; temperament: string; reference: { hz: number } }[];
   midi: {
     ports: { id: number; name: string; virtual?: boolean }[]; manuals: MidiManual[]; detected?: number;
-    learning?: { manual: number; slot: number; step: 'low' | 'high'; detect?: boolean };
+    keyboard_count?: number;
+    keyboards?: Record<number, { device: string; channel?: number }>;
+    connections?: { manual: number; keyboards: number[]; direct: boolean; custom: boolean }[];
+    learning?: { keyboard?: boolean; manual: number; slot: number; step: 'low' | 'high'; detect?: boolean };
   };
   keyboard?: { manual: number };
 };

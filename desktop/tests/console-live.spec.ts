@@ -5,9 +5,9 @@ import { test, expect, type Page } from '@playwright/test';
 test.skip(!process.env.ARISTIDE_LIVE, 'needs a running engine');
 
 const state = async (page: Page) => (await page.request.get('/api/state')).json();
-const device = async (page: Page, manual: number) => (await state(page)).midi.manuals[manual].inputs[0]?.device;
+const device = async (page: Page, manual: number) => (await state(page)).midi.keyboards[manual]?.device;
 
-test('each manual of the organ is played from the keyboard pressed for it', async ({ page }) => {
+test('one console feeds several divisions while an unrelated note stays held', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   const organ = await state(page);
@@ -19,35 +19,42 @@ test('each manual of the organ is played from the keyboard pressed for it', asyn
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Console' }).click();
-  for (const manual of organ.manuals) await expect(page.getByRole('cell', { name: manual.name, exact: true })).toBeVisible();
-
-  // One manual: press a letter and the computer keyboard plays it.
-  const row = page.getByRole('row', { name: new RegExp(second.name) });
+  const row = page.getByRole('row', { name: /Keyboard 2/ });
   await row.getByRole('button', { name: 'Detect' }).click();
-  await expect(row.getByText(`Press any key on the keyboard for ${second.name}.`)).toBeVisible();
-  await page.keyboard.down('KeyZ'); await page.keyboard.up('KeyZ');
-  await expect.poll(() => device(page, second.idx)).toBe('Computer keyboard');
-  await page.screenshot({ path: 'test-results/console-organ.png', fullPage: true });
-
-  // Choosing it for another manual moves it there; nothing waits on a question.
-  await page.getByRole('combobox', { name: `${first.name} MIDI device` }).click();
+  await expect(row.getByText('Press a key on Keyboard 2.')).toBeVisible();
+  await page.keyboard.press('KeyZ');
+  await expect.poll(() => device(page, 2)).toBe('Computer keyboard');
+  await page.getByRole('combobox', { name: 'Keyboard 1 MIDI device' }).click();
   await page.getByRole('option', { name: 'Computer keyboard' }).click();
-  await expect.poll(() => device(page, first.idx)).toBe('Computer keyboard');
-  expect(await device(page, second.idx)).toBeUndefined();
+  await expect.poll(() => device(page, 1)).toBe('Computer keyboard');
+  expect(await device(page, 2)).toBeUndefined();
 
-  // Detect all walks the organ's manuals.
   await page.getByRole('button', { name: 'Detect all' }).click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByText(`Press any key on the keyboard for ${organ.manuals[0].name}.`)).toBeVisible();
-  await sheet.getByRole('button', { name: 'Skip' }).click();
-  await expect(sheet.getByText(`Press any key on the keyboard for ${organ.manuals[1].name}.`)).toBeVisible();
-  await page.keyboard.down('KeyX'); await page.keyboard.up('KeyX');
-  await expect(sheet.getByText(`Press any key on the keyboard for ${organ.manuals[2].name}.`)).toBeVisible();
-  await page.screenshot({ path: 'test-results/console-detect-all.png', fullPage: true });
-  await sheet.getByRole('button', { name: 'Skip' }).click();
-  await expect(sheet.getByText('1 of 3 divisions assigned.')).toBeVisible();
+  await expect(sheet.getByText('Press a key on Keyboard 1.')).toBeVisible();
+  await page.keyboard.press('KeyX');
+  for (const name of ['Keyboard 2', 'Keyboard 3', 'Pedal']) {
+    await expect(sheet.getByText(`Press a key on ${name}.`)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Skip' }).click();
+  }
+  await expect(sheet.getByText('1 of 4 keyboards assigned.')).toBeVisible();
   await sheet.getByRole('button', { name: 'Done' }).click();
-  expect(await device(page, organ.manuals[1].idx)).toBe('Computer keyboard');
+  await page.getByRole('button', { name: 'Organ', exact: true }).click();
+  await page.getByRole('button', { name: 'Connections' }).click();
+  const route = page.getByRole('button', { name: `Keyboard 1 plays ${second.name}` });
+  await route.click();
+  await expect(route).toHaveAttribute('aria-pressed', 'true');
+  const held = async (idx: number) => (await state(page)).manuals[idx].held;
+  await page.keyboard.down('KeyZ');
+  await expect.poll(() => held(second.idx)).toHaveLength(1);
+  await expect.poll(() => held(first.idx)).toHaveLength(2);
+  await route.click();
+  await expect(route).toHaveAttribute('aria-pressed', 'false');
+  expect(await held(second.idx)).toHaveLength(1);
+  await page.keyboard.up('KeyZ');
+  await expect.poll(() => held(second.idx)).toEqual([]);
+  await page.getByRole('button', { name: `Reset ${second.name}` }).click();
+  await page.getByRole('button', { name: 'Close connections' }).click();
 
   // Nothing above stopped the held note.
   expect((await state(page)).manuals[first.idx].held).toContain(60);

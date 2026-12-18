@@ -783,6 +783,8 @@ fn perform_load(
         .iter()
         .map(|path| path.canonicalize().unwrap_or_else(|_| path.clone()))
         .collect();
+    state.live_notes.clear();
+    state.held_codes.clear();
     state.install(state::Installed {
         engine: Some(handle),
         console,

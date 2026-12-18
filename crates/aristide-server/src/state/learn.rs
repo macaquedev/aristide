@@ -68,7 +68,7 @@ impl State {
     /// derived and the MIDI callback never has to look at names.
     pub(crate) fn resolve_routes(&mut self) {
         self.resolve_bindings();
-        let assignments = self.saved_assignments();
+        let assignments = self.connected_inputs();
         // Lumatone maps load once per path, against the organ file's
         // directory like scale files. A file that fails to load warns
         // and leaves its input deaf — never bricking the organ.
@@ -222,8 +222,8 @@ impl State {
     pub fn key(&mut self, code: &str, pressed: bool) {
         // Auto-detect: a letter pressed is the computer keyboard
         // answering, and plays nothing.
-        if self.learning().is_some_and(|learn| learn.once) {
-            if pressed && let Some(note) = control::key_note(code) {
+        if pressed && self.learning().is_some_and(|learn| learn.once) {
+            if let Some(note) = control::key_note(code) {
                 self.learn_key(COMPUTER_KEYBOARD, None, note);
             }
             return;
@@ -256,7 +256,7 @@ impl State {
         }
         // The keyboard may drive more than one manual — a confirmed
         // "keep both" — and each assignment carries its own shift.
-        let landings = if pressed || !self.held_codes.contains_key(code) {
+        let landings = if pressed {
             self.key_landings(piano, grid, pressed)
         } else {
             self.held_codes.remove(code).unwrap_or_default()
@@ -272,13 +272,16 @@ impl State {
             engine,
             control,
             held_codes,
+            live_notes,
             ..
         } = &mut *self;
         let Control::Organ(console) = control else {
             return;
         };
         for &(manual, key) in &landings {
-            if held_elsewhere(held_codes, (manual, key)) {
+            if held_elsewhere(held_codes, (manual, key))
+                || live_notes.values().any(|keys| keys.contains(&(manual, key)))
+            {
                 continue;
             }
             if pressed {
@@ -667,7 +670,7 @@ impl State {
     /// same thing by "cancel".
     pub fn run(&mut self, binding: &Binding, device: &str, value: u8) {
         let State {
-            engine, control, ..
+            engine, control, held_codes, live_notes, ..
         } = &mut *self;
         let mut send = |command: Command| {
             if !engine.send(command) {
@@ -768,6 +771,8 @@ impl State {
                 }
             }
             (control::Action::Panic, _) => {
+                live_notes.clear();
+                held_codes.clear();
                 if let Control::Organ(console) = control {
                     console.all_off();
                 }
@@ -1643,6 +1648,7 @@ impl State {
             slot,
             heard: None,
             once: false,
+            keyboard: false,
             started: Instant::now(),
         });
     }
@@ -1702,7 +1708,6 @@ impl State {
         };
         if learn.once {
             self.learn = None;
-            self.detected += 1;
             let input = config::Input {
                 device: device.to_string(),
                 channel,
@@ -1712,7 +1717,15 @@ impl State {
                 bend: None,
                 map: None,
             };
-            self.assign_input(learn.manual, Some(input));
+            if learn.keyboard {
+                if let Err(err) = self.assign_keyboard(learn.manual, Some(input)) {
+                    tracing::warn!("keyboard not saved: {err}");
+                    return;
+                }
+            } else {
+                self.assign_input(learn.manual, Some(input));
+            }
+            self.detected += 1;
             return;
         }
         match learn.heard.take() {

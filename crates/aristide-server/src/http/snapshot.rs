@@ -584,6 +584,9 @@ struct SourceHomeView {
 #[derive(Serialize)]
 struct MidiView {
     ports: Vec<PortView>,
+    keyboard_count: usize,
+    keyboards: std::collections::BTreeMap<String, crate::config::Input>,
+    connections: Vec<crate::state::Connection>,
     manuals: Vec<MidiManualView>,
     /// Which key the dialog is still waiting for.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -630,6 +633,8 @@ struct InputView {
 
 #[derive(Serialize)]
 struct LearningView {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    keyboard: bool,
     manual: usize,
     slot: usize,
     step: &'static str,
@@ -916,6 +921,9 @@ fn snapshot(state: &State) -> Snapshot {
     }
 
     let midi = MidiView {
+        keyboard_count: state.keyboard_count(),
+        keyboards: state.midi_config.keyboards.clone(),
+        connections: state.connections(),
         scan: crate::bindings::midi_scan_status(),
         ports: state
             .midi_ports
@@ -966,6 +974,7 @@ fn snapshot(state: &State) -> Snapshot {
             })
             .unwrap_or_default(),
         learning: state.learn.as_ref().map(|learn| LearningView {
+            keyboard: learn.keyboard,
             manual: learn.manual,
             slot: learn.slot,
             step: if learn.heard.is_some() { "high" } else { "low" },

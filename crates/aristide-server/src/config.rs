@@ -116,6 +116,10 @@ const HEADER: &str = "\
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct MidiConfig {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyboard_count: Option<usize>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keyboards: BTreeMap<String, Input>,
     /// The exact paths of the last successfully loaded instrument. Separate
     /// from the library: a multi-source instrument is not its last source.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -368,6 +372,8 @@ impl MidiConfig {
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OrganConfig {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub connections: BTreeMap<String, Vec<usize>>,
     /// Manual name → the inputs that play it, in the order the player
     /// added them. The order is the slot numbering the UI edits by.
     #[serde(default)]
@@ -954,6 +960,7 @@ pub fn organ_config_from_file(
     combinations: &aristide_formats::instrument::CombinationsDef,
 ) -> OrganConfig {
     let mut organ = OrganConfig::default();
+    organ.connections.clone_from(&midi.connections);
     for general in &combinations.generals {
         organ.generals.insert(
             general.n,
@@ -1079,6 +1086,16 @@ pub fn write_composite_midi(path: &Path, organ: Option<&OrganConfig>) -> Result<
             }
             controls.push(table);
         }
+    }
+    if let Some(organ) = organ.filter(|o| !o.connections.is_empty()) {
+        let mut connections = toml_edit::Table::new();
+        for (name, ids) in &organ.connections {
+            let keys: toml_edit::Array = ids.iter().map(|id| *id as i64).collect();
+            connections[name] = toml_edit::value(keys);
+        }
+        midi["connections"] = toml_edit::Item::Table(connections);
+    } else {
+        midi.remove("connections");
     }
     if inputs.is_empty() {
         midi.remove("input");
@@ -2320,6 +2337,11 @@ pub fn rename_composite_manual(path: &Path, from: &str, to: &str) -> Result<bool
         }
     }
     if let Some(midi) = doc.get_mut("midi").and_then(|midi| midi.as_table_like_mut()) {
+        if let Some(routes) = midi.get_mut("connections").and_then(|i| i.as_table_like_mut()) {
+            if let Some(ids) = routes.remove(from) {
+                routes.insert(to, ids);
+            }
+        }
         for key in ["input", "control"] {
             if let Some(tables) = midi.get_mut(key).and_then(|i| i.as_array_of_tables_mut()) {
                 for table in tables.iter_mut() {
@@ -2397,6 +2419,9 @@ pub fn remove_composite_manual(path: &Path, name: &str) -> Result<bool, String> 
         });
     }
     if let Some(midi) = doc.get_mut("midi").and_then(|midi| midi.as_table_like_mut()) {
+        if let Some(routes) = midi.get_mut("connections").and_then(|i| i.as_table_like_mut()) {
+            routes.remove(name);
+        }
         for key in ["input", "control"] {
             if let Some(tables) = midi.get_mut(key).and_then(|i| i.as_array_of_tables_mut()) {
                 tables.retain(|table| !field_is(table, "manual", name));
@@ -3940,6 +3965,8 @@ mod tests {
         )
         .expect("fixture writes");
         let mut organ = OrganConfig::default();
+        organ.connections.insert("Great".into(), vec![1, 3]);
+        organ.connections.insert("Solo".into(), vec![]);
         organ.manuals.insert(
             "Great".into(),
             vec![Input {
@@ -4226,6 +4253,7 @@ mod tests {
                 .expect("a valid organ file");
         assert_eq!(def.name, "Bare");
         assert!(def.midi.inputs.is_empty());
+        assert!(def.midi.connections.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -5357,6 +5385,9 @@ name = "Récit au Positif"
 from = "Récit"
 to = "Positif"
 
+[midi.connections]
+"Récit" = [1, 2]
+
 [[midi.input]]
 manual = "Récit"
 device = "Keys"
@@ -5372,6 +5403,7 @@ device = "Keys"
         assert_eq!(def.couplers.define[0].routes[0].from, "Solo");
         assert_eq!(def.couplers.define[0].routes[0].to.as_deref(), Some("Positif"));
         assert_eq!(def.midi.inputs[0].manual, "Solo");
+        assert_eq!(def.midi.connections["Solo"], [1, 2]);
 
         assert!(remove_composite_manual(&path, "Solo").expect("removes"));
         let def: aristide_formats::instrument::Definition =

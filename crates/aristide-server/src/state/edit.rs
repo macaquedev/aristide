@@ -313,6 +313,9 @@ impl State {
         // Assignments are keyed by manual name; they follow the rename
         // or the manual would silently unwire.
         if let Some(organ) = self.midi_config.organs.get_mut(&self.organ_key) {
+            if let Some(ids) = organ.connections.remove(old.as_str()) {
+                organ.connections.insert(name.to_string(), ids);
+            }
             if let Some(inputs) = organ.manuals.remove(old.as_str()) {
                 organ.manuals.insert(name.to_string(), inputs);
             }

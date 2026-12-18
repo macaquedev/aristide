@@ -1,3 +1,4 @@
+import { Connections } from './Connections';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { Button, Drawer, Group, Loader, Menu, Modal, SegmentedControl, Select, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { Folder, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -181,6 +182,7 @@ export function OrganPanel({ organ, state, send, stopId, select, offerUndo, open
 
   return <div className="organ-panel">
     <nav ref={tree} className="organ-tree" aria-label="Organ" onKeyDown={onTreeKey} data-dragging={drag ? true : undefined}>
+      {state.midi?.connections && <Connections state={state} send={send} offerUndo={offerUndo}/>}
       {state.sample_end_fade !== undefined && <Switch label="Fade sample endings"
         description="Applies to new notes. Turning this off may cause clicks."
         checked={state.sample_end_fade} disabled={busy || savingFade}

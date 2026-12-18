@@ -21,6 +21,8 @@ use crate::{config, load};
 mod build;
 mod edit;
 mod learn;
+mod keyboards;
+pub(crate) use keyboards::Connection;
 mod routing;
 mod tuning;
 
@@ -163,7 +165,7 @@ pub struct State {
     pub held_codes: HashMap<String, Vec<(usize, u16)>>,
     /// Live notes per (port, channel, incoming note): the (manual, key)
     /// landings each produced, so a later per-channel pitch bend can
-    /// find them. Populated only for bend-enabled inputs.
+    /// find them and releases survive connection changes.
     pub live_notes: HashMap<(usize, u8, u8), Vec<(usize, u16)>>,
     /// The current bend per (port, channel), in cents — an MPE member's
     /// bend routinely arrives before its note-on, and the note must
@@ -520,6 +522,19 @@ impl State {
             for switch in loaded.console.set_wave_tremulant(group, false) {
                 self.engine.send(switch.command());
             }
+        }
+        // The console carries holds by division name. Remap the release
+        // owners too if a structural edit changed the division indices.
+        let next = loaded.console.manual_states();
+        let indices: Vec<_> = self.manual_names().iter().map(|name| {
+            next.iter().find(|(_, n, ..)| n == name).map(|row| row.0)
+        }).collect();
+        for lands in self.live_notes.values_mut().chain(self.held_codes.values_mut()) {
+            lands.retain_mut(|(manual, _)| {
+                let Some(&Some(new)) = indices.get(*manual) else { return false };
+                *manual = new;
+                true
+            });
         }
         self.install(loaded);
         self.crescendo_stage = crescendo;
