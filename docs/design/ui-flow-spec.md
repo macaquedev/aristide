@@ -261,8 +261,14 @@ sequence moves a sound through the room and a third changes tuning.
 The player can step back one registration without rewinding either
 of the other sequences.
 
-**Still open.** Decide what happens when two sequences or a player and
-a sequence change the same parameter. Decide how players choose what to capture,
+**Takeover.** By default the most recent deliberate instruction wins for
+each parameter. Moving the swell pedal during an automated opening
+interrupts that movement. Further updates from the interrupted movement
+cannot take control back. A later cue can explicitly change the swell
+again. Other parameters and sequences keep running. A musician can
+configure different behaviour through a circuit.
+
+**Still open.** Decide how players choose what to capture,
 how sequences refer to combinations and how transitions work. Preserve
 existing registrations when introducing selective recall. Specify the
 storage migration before changing files.
