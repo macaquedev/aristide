@@ -45,6 +45,34 @@ and a baroque organ as independent instruments with their own registrations
 and tunings. They can also borrow a single rank for a stop in the French
 organ. Borrowing a rank does not require adding a second playable instrument.
 
+### What the project remembers
+
+Keep five parts independently reusable. The project remembers which
+ones are in use and how they work together.
+
+| Part | What it remembers |
+| --- | --- |
+| Instrument | Divisions, stops, pipes, voicing, tuning and musical connections |
+| Console | Digital controls and what they do |
+| Workspace | Windows, their arrangement and visual preferences |
+| Performance | Registrations, sequences, scores and automation |
+| Hardware profile | MIDI devices, physical assignments, audio outputs and monitor configuration |
+
+Players can open an organ with its own console, their personal console
+or another console they created or downloaded. Keep the one-tap Library
+flow. Changing the instrument should not require rebuilding the console
+or teaching Aristide the same physical controls again.
+
+Adapt the chosen console to the instrument automatically. For example,
+keep a familiar flute control in place and match it to a suitable stop
+on the new organ. Show uncertain matches and missing stops, and let
+the player correct the mapping without changing the imported organ.
+Switching back should restore the previous organ's assignments.
+
+**Still open.** When projects reuse a console, which edits should
+propagate to other projects and which should stay local? Decide how
+to store references and copies before changing the file format.
+
 ### What a key plays
 
 | Object | Musical role |
