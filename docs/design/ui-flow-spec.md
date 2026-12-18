@@ -120,7 +120,7 @@ A stop rule can express the following behaviours.
 
 **Layers.** Aristide never modifies an imported organ. All customisation is saved as a layer on top. An instrument is one or more organs plus a layer. Imports stay exact, everything is revertible, and an instrument file can be shared without containing anyone's samples.
 
-**Stops are cheap.** Duplicating a stop shares its samples and costs no memory. A variation of a sound is a new stop, not a new setting somewhere else. This is what keeps combinations simple (see Combinations).
+**Stops are cheap.** Duplicating a stop shares its samples. Make a separate stop when two variations should be playable together. Use combinations to recall different settings of the same stop.
 
 ## Control flow rules
 
@@ -227,7 +227,20 @@ Play provides digital keyboards, expression and registration controls even witho
 
 ## Combinations
 
-A combination stores which stops are on and nothing else. It works exactly as on a real organ.
+A combination can store any selection of Aristide parameters (Alex,
+18 December 2026). Each entry identifies a parameter and its stored
+value. Recall sets only those parameters. An explicit off or zero is
+a stored value. An omitted parameter keeps its current value.
+
+General and divisional pistons offer familiar starting selections for
+the whole registration or one division. Players can use them immediately
+or customise what they capture. A combination can include keyboard
+connections, tuning, expression or acoustic settings, even without stops.
+
+For example, a solo combination can draw the Trompette and retire the
+Clairon while leaving all other stops and the current swell position
+alone. A second combination can change the temperament alone. Recalling
+either leaves the other's settings in place.
 
 - A row of numbered generals, Set, Cancel, and large Prev / Next for the stepper.
 - To store: press Set, then a piston. To recall: press the piston.
@@ -236,9 +249,10 @@ A combination stores which stops are on and nothing else. It works exactly as on
 - A Sequence window shows the stepper as an ordered list that can be reordered, inserted into and labelled.
 - Pistons, Prev and Next can be MIDI-learnt to physical pistons and toe studs.
 
-**Why on/off only.** Delay, routing, tuning and every other parameter belong to the stop. To have the Théorbe at 120 ms to the front and at 300 ms to the rear, make two stops and let pistons choose between them. This gives scene-like changes using a concept every organist already knows.
-
-Changes wider than a stop, such as retuning a whole manual mid-piece, go through assign control (a MIDI button or toe stud), not pistons. Pistons handle registration. Controls handle everything else.
+**Still open.** Decide how players choose which parameters to capture,
+how sequences refer to combinations and how transitions work. Preserve
+existing registrations when introducing selective recall. Specify the
+storage migration before changing files.
 
 ## Organ
 
