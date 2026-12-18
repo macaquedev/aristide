@@ -22,7 +22,7 @@ export function App() {
   const [settingsTab, setSettingsTab] = useState<string>();
   const [selected, setSelected] = useState<number>();
   const [tuningScope, setTuningScope] = useState<string>();
-  const [density, setDensity] = useState(() => localStorage.getItem('aristide-density') ?? 'comfortable');
+  const [density, setDensity] = useState(() => localStorage.getItem('aristide-density') ?? 'auto');
   const [dismissedLoadError, setDismissedLoadError] = useState<string>();
   const [undo, setUndo] = useState<() => void>();
   const offerUndo = useCallback((action?: () => void) => setUndo(() => action), []);
@@ -121,20 +121,20 @@ function Play({ state, command, openStop, openLibrary }: { state: Snapshot; comm
             {tuning && <Text size="xs" c="violet">{tuning.temperament}, {tuning.reference.hz}</Text>}
             <span className="tally">{drawn} / {stops.length} drawn</span>
           </div>
-          <div className="auxiliary">
-            {couplers.length > 0 && <div className="couplers" role="group" aria-label="Couplers">
-              {couplers.map(c => <button className="coupler" key={c.idx} aria-pressed={c.on}
-                onClick={() => command('coupler', { idx: c.idx, on: c.on ? 0 : 1 })}>{c.name}</button>)}
-            </div>}
-            {pistons.length > 0 && <div className="divisionals">
-              {pistons.map(n => <button key={n} aria-pressed={state.combinations?.matching_divisionals[String(manual.idx)]?.includes(n) ?? false}
-                aria-label={`${manual.name} piston ${n}`} onClick={() => command('divisional', { manual: manual.idx, n })}>{n}</button>)}
-            </div>}
-          </div>
         </header>
         <div className="stops">
           {stops.map(stop => <StopButton key={stop.id} stop={stop} open={() => openStop(stop)}
             toggle={() => command('stop', { id: stop.id, on: stop.on ? 0 : 1 })}/>)}
+        </div>
+        <div className="auxiliary">
+          {couplers.length > 0 && <div className="couplers" role="group" aria-label="Couplers">
+            {couplers.map(c => <button className="coupler" key={c.idx} aria-pressed={c.on}
+              onClick={() => command('coupler', { idx: c.idx, on: c.on ? 0 : 1 })}>{c.name}</button>)}
+          </div>}
+          {pistons.length > 0 && <div className="divisionals">
+            {pistons.map(n => <button key={n} aria-pressed={state.combinations?.matching_divisionals[String(manual.idx)]?.includes(n) ?? false}
+              aria-label={`${manual.name} piston ${n}`} onClick={() => command('divisional', { manual: manual.idx, n })}>{n}</button>)}
+          </div>}
         </div>
       </section>;
     })}</div>

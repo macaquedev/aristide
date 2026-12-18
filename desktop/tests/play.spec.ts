@@ -47,14 +47,25 @@ async function rig(page: Page, extraStops: Stop[] = []) {
 test('stop drawing and Set work on Play', { tag: '@smoke' }, async ({ page }) => {
   const { requests } = await rig(page);
   const stop = page.getByRole('button', { name: 'Bourdon' });
-  const size = await stop.boundingBox();
-  expect(size!.height).toBeGreaterThanOrEqual(60);
+  await expect(stop).toHaveCSS('height', '36px');
   await stop.click();
   await expect(stop).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Set', exact: true }).click();
   await page.getByRole('button', { name: 'General 1', exact: true }).click();
   await expect.poll(() => requests.includes('/api/general?n=1')).toBe(true);
   expect(requests.some(url => url.includes('recall=1'))).toBe(false);
+});
+
+test('density can override the pointer default and return to Auto', async ({ page }) => {
+  await rig(page);
+  for (const [label, height] of [['Comfortable', '60px'], ['Compact', '36px'], ['Auto', '36px']] as const) {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('tab', { name: 'Appearance' }).click();
+    await page.getByText(label, { exact: true }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Bourdon' })).toHaveCSS('height', height);
+  }
+  expect(await page.evaluate(() => localStorage.getItem('aristide-density'))).toBe('auto');
 });
 
 test('right-clicking a stop opens it in Organ, and Play is one tap back', async ({ page }) => {
@@ -80,6 +91,7 @@ test('touch hold opens a stop in Organ without drawing it', { tag: '@smoke' }, a
   const page = await browser.newPage({ hasTouch: true, viewport: { width: 800, height: 1000 } });
   const { requests } = await rig(page);
   const stop = page.getByRole('button', { name: 'Bourdon' });
+  expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(60);
   await stop.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 2, button: 0 });
   await expect(page.locator('.roll-stop-name')).toContainText('Bourdon');
   expect(requests.filter(url => url.startsWith('/api/stop'))).toHaveLength(0);

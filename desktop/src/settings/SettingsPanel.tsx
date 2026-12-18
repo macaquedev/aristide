@@ -28,7 +28,7 @@ export function SettingsPanel({ state, send, initialTab, density, changeDensity 
 function Appearance({ density, changeDensity }: { density: string; changeDensity: (value: string) => void }) {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   return <Stack><Group><Text>Colour</Text><SegmentedControl value={colorScheme} onChange={value => setColorScheme(value as 'dark' | 'light')} data={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]}/></Group>
-    <Group><Text>Density</Text><SegmentedControl value={density} onChange={changeDensity} data={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]}/></Group></Stack>;
+    <Group><Text>Density</Text><SegmentedControl value={density} onChange={changeDensity} data={[{ value: 'auto', label: 'Auto' }, { value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]}/></Group></Stack>;
 }
 
 function SpeakerSettings() {
