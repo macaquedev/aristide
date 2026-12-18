@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActionIcon, Button, Group, Loader, Modal, Stack, Text, Tooltip } from '@mantine/core';
-import { ChevronLeft, ChevronRight, Settings, Undo2, Piano, AudioLines, SlidersVertical, Library, Music2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Settings, Undo2 } from 'lucide-react';
 import { native, type Snapshot, type Stop } from './api';
 import { formatFootage } from './footage';
 import { useEngine } from './engine';
@@ -12,7 +12,6 @@ import { LibraryPanel } from './library/LibraryPanel';
 import { SettingsPanel } from './settings/SettingsPanel';
 
 const panels = ['Play', 'Organ', 'Sound', 'Tuning', 'Library'] as const;
-const symbols = { Play: Piano, Organ: SlidersVertical, Sound: AudioLines, Tuning: Music2, Library };
 type Panel = typeof panels[number] | 'Settings';
 type Command = ReturnType<typeof useEngine>['command'];
 
@@ -62,16 +61,11 @@ export function App() {
     : 'Check that the organ and its samples are still in their original folder, then choose it again.';
   return <div className="app" data-density={density}>
     <header className="topbar">
+      <div className="instrument" title={state?.organ}>{state?.organ ?? 'Aristide'}</div>
       <nav aria-label="Panels">
-        <i className="wordmark">Aristide</i>
-        {panels.map(name => {
-          const Icon = symbols[name];
-          return <button key={name} type="button" onClick={() => setPanel(name)} aria-current={panel === name ? 'page' : undefined}>
-            <Icon size={24} strokeWidth={1.5} aria-hidden/>{name}
-          </button>;
-        })}
+        {panels.map(name => <button key={name} type="button" onClick={() => setPanel(name)}
+          aria-current={panel === name ? 'page' : undefined}>{name}</button>)}
       </nav>
-      <div className="instrument" title={state?.organ}>{state?.organ ?? panel}</div>
       {(panel === 'Play' || panel === 'Organ') && state?.organ && state.midi?.connections &&
         <Connections state={state} send={engine.send} offerUndo={offerUndo}/>}
       <Tooltip label={undo ? 'Undo' : 'Nothing to undo'}><ActionIcon variant="default" size="lg" disabled={!undo} aria-label="Undo" onClick={() => undo?.()}><Undo2 size={18}/></ActionIcon></Tooltip>
@@ -121,24 +115,26 @@ function Play({ state, command, openStop, openLibrary }: { state: Snapshot; comm
       const pistons = state.combinations?.divisionals[String(manual.idx)] ?? [];
       return <section className="division" key={manual.idx} aria-label={manual.name}>
         <header className="division-heading">
-          {route && <span className="source">{route.direct ? 'Direct input' : inputs || 'Unconnected'}</span>}
-          <strong>{manual.name}</strong>
-          {tuning && <Text size="xs" c="violet">{tuning.temperament}, {tuning.reference.hz}</Text>}
-          <span className="tally">{drawn} / {stops.length} drawn</span>
+          <div className="division-title">
+            <strong>{manual.name}</strong>
+            {route && <span className="source">{route.direct ? 'Direct input' : inputs || 'Unconnected'}</span>}
+            {tuning && <Text size="xs" c="violet">{tuning.temperament}, {tuning.reference.hz}</Text>}
+            <span className="tally">{drawn} / {stops.length} drawn</span>
+          </div>
+          <div className="auxiliary">
+            {couplers.length > 0 && <div className="couplers" role="group" aria-label="Couplers">
+              {couplers.map(c => <button className="coupler" key={c.idx} aria-pressed={c.on}
+                onClick={() => command('coupler', { idx: c.idx, on: c.on ? 0 : 1 })}>{c.name}</button>)}
+            </div>}
+            {pistons.length > 0 && <div className="divisionals">
+              {pistons.map(n => <button key={n} aria-pressed={state.combinations?.matching_divisionals[String(manual.idx)]?.includes(n) ?? false}
+                aria-label={`${manual.name} piston ${n}`} onClick={() => command('divisional', { manual: manual.idx, n })}>{n}</button>)}
+            </div>}
+          </div>
         </header>
         <div className="stops">
           {stops.map(stop => <StopButton key={stop.id} stop={stop} open={() => openStop(stop)}
             toggle={() => command('stop', { id: stop.id, on: stop.on ? 0 : 1 })}/>)}
-        </div>
-        <div className="auxiliary">
-          {couplers.length > 0 && <div className="couplers" role="group" aria-label="Couplers">
-            {couplers.map(c => <button className="coupler" key={c.idx} aria-pressed={c.on}
-              onClick={() => command('coupler', { idx: c.idx, on: c.on ? 0 : 1 })}>{c.name}</button>)}
-          </div>}
-          {pistons.length > 0 && <div className="divisionals">
-            {pistons.map(n => <button key={n} aria-pressed={state.combinations?.matching_divisionals[String(manual.idx)]?.includes(n) ?? false}
-              aria-label={`${manual.name} piston ${n}`} onClick={() => command('divisional', { manual: manual.idx, n })}>{n}</button>)}
-          </div>}
         </div>
       </section>;
     })}</div>

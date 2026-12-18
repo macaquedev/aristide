@@ -98,6 +98,7 @@ test('learn keyboards before loading, then connect, disconnect, reset and undo',
   await expect.poll(() => midi.connections[1].keyboards).toEqual([1]);
   await button('Play').click();
   await expect(button('Play')).toHaveAttribute('aria-current', 'page');
+  await page.setViewportSize({ width: 390, height: 844 });
   await button('Connections').tap();
   await button('Keyboard 3 plays Great').tap();
   await expect.poll(() => midi.connections[1].keyboards).toEqual([1, 3]);

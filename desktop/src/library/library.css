@@ -17,7 +17,7 @@
 .library-row { display: flex; align-items: center; gap: 12px; min-height: 86px; border-top: 1px solid var(--rule); }
 .library-row:hover { background: var(--face); }
 .library-open { flex: 1; min-width: 0; align-self: stretch; display: grid; align-content: center; padding-block: 12px; gap: 4px; }
-.library-name { font-size: 1.25rem; overflow-wrap: anywhere; }
+.library-name { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
 .playing, .library-row[data-loaded] .library-name { color: var(--mantine-primary-color-filled); }
 .library-open:disabled { opacity: .5; cursor: default; }
 .library-rename { flex: 1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 14px 8px; }

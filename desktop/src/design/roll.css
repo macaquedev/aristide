@@ -31,14 +31,14 @@
 .stamp-marker text { fill: var(--mantine-color-gray-4); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .stamp-marker path { fill: var(--mantine-color-gray-5); }
 .stamp-marker:hover rect, .stamp-marker:focus rect { fill: var(--mantine-color-dark-5); }
-.note-body { fill: var(--mantine-color-ochre-9); stroke: var(--mantine-color-ochre-6); }
+.note-body { fill: var(--mantine-color-iris-9); stroke: var(--mantine-color-iris-6); }
 .note-label { fill: var(--mantine-color-gray-1); font-size: .8rem; }
-.note-arrow, .note-end { fill: none; stroke: var(--mantine-color-ochre-2); stroke-width: 1.5; }
-.note-leader { stroke: var(--mantine-color-ochre-4); }
-.note-pitch-dot { fill: var(--mantine-color-ochre-3); }
+.note-arrow, .note-end { fill: none; stroke: var(--mantine-color-iris-2); stroke-width: 1.5; }
+.note-leader { stroke: var(--mantine-color-iris-4); }
+.note-pitch-dot { fill: var(--mantine-color-iris-3); }
 .event-note { cursor: grab; outline: none; }
 .event-note:active { cursor: grabbing; }
-.event-note.is-selected .note-body, .event-note:focus .note-body { fill: var(--mantine-color-ochre-7); stroke: var(--mantine-color-ochre-2); stroke-width: 1.5; }
+.event-note.is-selected .note-body, .event-note:focus .note-body { fill: var(--mantine-color-iris-7); stroke: var(--mantine-color-iris-2); stroke-width: 1.5; }
 .note-resize { fill: transparent; cursor: ew-resize; }
 .roll-scroll-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--mantine-color-dark-5); }
 .roll-scroll-row p { white-space: nowrap; min-width: 42px; }
@@ -78,7 +78,7 @@
 .event-limit-row .number-control { width: 100%; min-width: 0; padding-inline: 6px; }
 @media (max-width: 1100px) { .variant-split .roll-inspector-fields .event-limits { grid-column: 1 / -1; } }
 
-.note-count rect { fill: var(--mantine-color-dark-6); stroke: var(--mantine-color-ochre-3); }
+.note-count rect { fill: var(--mantine-color-dark-6); stroke: var(--mantine-color-iris-3); }
 .note-count text { fill: var(--mantine-color-gray-1); font-size: .75rem; font-weight: 600; }
 
 .limit-pickers { flex-wrap: wrap; }
@@ -91,7 +91,7 @@
 .limit-sentence.is-compact p { line-height: 1.9; font-size: .85rem; margin: 0; }
 .limit-reference { color: var(--mantine-color-dimmed); }
 .limit-sentence .limit-reference { font-size: .8rem; line-height: 1.4; }
-.limit-chip { font: inherit; font-weight: 600; color: var(--mantine-color-gray-1); background: var(--mantine-color-dark-5); border: 1px solid var(--mantine-color-ochre-6);
+.limit-chip { font: inherit; font-weight: 600; color: var(--mantine-color-gray-1); background: var(--mantine-color-dark-5); border: 1px solid var(--mantine-color-iris-6);
   border-radius: 4px; padding: 2px 8px; margin: 0 2px; cursor: pointer; white-space: nowrap; }
 .limit-chip span { font-weight: 400; color: var(--mantine-color-gray-5); font-size: .85em; }
 .limit-chip.is-open { font-weight: 400; color: var(--mantine-color-gray-4); border-style: dashed; border-color: var(--mantine-color-dark-3); background: transparent; }
@@ -106,15 +106,15 @@
 .chart-line { cursor: pointer; }
 .chart-sounds { fill: none; stroke: var(--mantine-color-gray-5); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .chart-missing { fill: none; stroke: var(--mantine-color-gray-6); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
-.chart-limited { fill: none; stroke: var(--mantine-color-ochre-4); stroke-width: 1.5; stroke-dasharray: 1 4; opacity: .7; }
+.chart-limited { fill: none; stroke: var(--mantine-color-iris-4); stroke-width: 1.5; stroke-dasharray: 1 4; opacity: .7; }
 .chart-label { fill: var(--mantine-color-gray-5); font-size: .72rem; pointer-events: none; }
-.chart-line.is-selected .chart-sounds { stroke: var(--mantine-color-ochre-4); stroke-width: 6; }
-.chart-line.is-selected .chart-missing { stroke: var(--mantine-color-ochre-3); }
-.chart-line.is-selected .chart-label { fill: var(--mantine-color-ochre-2); font-weight: 600; font-size: .8rem; }
+.chart-line.is-selected .chart-sounds { stroke: var(--mantine-color-iris-4); stroke-width: 6; }
+.chart-line.is-selected .chart-missing { stroke: var(--mantine-color-iris-3); }
+.chart-line.is-selected .chart-label { fill: var(--mantine-color-iris-2); font-weight: 600; font-size: .8rem; }
 .limit-shade rect { fill: var(--mantine-color-dark-9); opacity: .55; pointer-events: none; }
 .limit-handle { cursor: grab; }
-.limit-handle line { stroke: var(--mantine-color-ochre-4); stroke-width: 2; }
-.limit-handle rect:not(.limit-hit) { fill: var(--mantine-color-ochre-8); stroke: var(--mantine-color-ochre-4); }
+.limit-handle line { stroke: var(--mantine-color-iris-4); stroke-width: 2; }
+.limit-handle rect:not(.limit-hit) { fill: var(--mantine-color-iris-8); stroke: var(--mantine-color-iris-4); }
 .limit-handle text { fill: var(--mantine-color-gray-0); font-size: .75rem; font-weight: 600; pointer-events: none; }
 .limit-handle.is-open line { stroke: var(--mantine-color-dark-3); stroke-dasharray: 4 4; }
 .limit-handle.is-open rect:not(.limit-hit) { fill: var(--mantine-color-dark-6); stroke: var(--mantine-color-dark-3); }
@@ -125,24 +125,24 @@
 .strip-row-hit { fill: transparent; }
 .strip-row.is-selected .strip-row-hit { fill: var(--mantine-color-dark-6); }
 .strip-label, .strip-pitch { fill: var(--mantine-color-gray-4); font-size: .8rem; }
-.strip-row.is-selected .strip-label, .strip-row.is-selected .strip-pitch { fill: var(--mantine-color-ochre-2); font-weight: 600; }
+.strip-row.is-selected .strip-label, .strip-row.is-selected .strip-pitch { fill: var(--mantine-color-iris-2); font-weight: 600; }
 .strip-cell { fill: transparent; stroke: none; }
 .strip-cell.is-sounds { fill: var(--mantine-color-gray-6); }
-.strip-row.is-selected .strip-cell.is-sounds { fill: var(--mantine-color-ochre-5); }
+.strip-row.is-selected .strip-cell.is-sounds { fill: var(--mantine-color-iris-5); }
 .strip-cell.is-missing { stroke: var(--mantine-color-dark-3); stroke-width: .5; }
 .hatch-line { stroke: var(--mantine-color-gray-6); stroke-width: 1.5; }
 .strip-cell.is-key, .strip-cell.is-sounding { fill: var(--mantine-color-dark-7); }
 
 .limit-sentences { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1px; background: var(--mantine-color-dark-4); touch-action: auto; }
 .limit-sentence-row { padding: 12px; background: var(--mantine-color-dark-8); cursor: pointer; }
-.limit-sentence-row.is-selected { background: var(--mantine-color-dark-6); box-shadow: inset 3px 0 0 var(--mantine-color-ochre-5); }
+.limit-sentence-row.is-selected { background: var(--mantine-color-dark-6); box-shadow: inset 3px 0 0 var(--mantine-color-iris-5); }
 
 .limit-probe { border: 1px solid var(--mantine-color-dark-4); border-radius: 4px; padding: 10px 12px; }
 .limit-probe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin-top: 6px; }
 .probe-item { display: flex; justify-content: space-between; gap: 12px; font: inherit; font-size: .85rem; background: none; border: 0; padding: 4px 0; color: var(--mantine-color-gray-2); cursor: pointer; text-align: left; }
 .probe-item:not(.is-sounds) { color: var(--mantine-color-gray-6); }
-.probe-item.is-sounds span:last-child { color: var(--mantine-color-ochre-3); }
-.limit-handle .limit-line { fill: none; stroke: var(--mantine-color-ochre-4); stroke-width: 2; }
+.probe-item.is-sounds span:last-child { color: var(--mantine-color-iris-3); }
+.limit-handle .limit-line { fill: none; stroke: var(--mantine-color-iris-4); stroke-width: 2; }
 .limit-shade path { fill: var(--mantine-color-dark-9); opacity: .55; pointer-events: none; }
 .limit-pickers > div { max-width: 100%; }
 .limit-pickers .mantine-SegmentedControl-root { max-width: 100%; overflow-x: auto; }

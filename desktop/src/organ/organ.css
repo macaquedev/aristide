@@ -1,7 +1,7 @@
 .organ-panel { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; padding: 16px; min-width: 0; }
 .organ-tree { display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 110px); overflow-y: auto; position: sticky; top: 16px; }
 .organ-tree button { min-height: 38px; }
-.organ-tree .organ-division { font-size: 1.25rem; font-style: italic; font-weight: 400; color: var(--ink); border-top: 1px solid var(--rule); min-height: 42px; }
+.organ-tree .organ-division { font-size: 1.125rem; font-weight: 600; color: var(--ink); border-top: 1px solid var(--rule); min-height: 42px; }
 .organ-tree .organ-add { min-height: 36px; align-self: flex-start; }
 .organ-tree section { display: flex; flex-direction: column; }
 .organ-heading { padding: 0 12px 4px; }

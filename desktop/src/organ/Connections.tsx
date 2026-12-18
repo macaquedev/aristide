@@ -1,3 +1,4 @@
+import { Cable } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Drawer, Stack, Table, Text } from '@mantine/core';
 import type { Snapshot } from '../api';
@@ -35,7 +36,9 @@ export function Connections({ state, send, offerUndo }: {
     ? row.keyboards.filter(key => key !== id) : [...row.keyboards, id]);
 
   return <>
-    <Button className="connections-trigger" variant="default" onClick={() => setOpened(true)}>Connections</Button>
+    <Button className="connections-trigger" aria-label="Connections" title="Connections" variant="default" onClick={() => setOpened(true)}>
+      <Cable size={18} aria-hidden/><span>Connections</span>
+    </Button>
     <Drawer opened={opened} onClose={() => setOpened(false)} title="Connections" position="right" size="min(850px, 100vw)"
       closeButtonProps={{ 'aria-label': 'Close connections' }}>
       <Stack>

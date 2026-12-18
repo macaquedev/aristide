@@ -94,7 +94,7 @@ function LibraryRow({ entry, details, busy, renaming, startRename, stopRename, r
           {meta.map((part, i) => <span key={i} data-location={part === details?.location || undefined}>{part}</span>)}
         </Text>}
       </UnstyledButton>}
-    {!renaming && entry.loaded && <i className="playing">Playing</i>}
+    {!renaming && entry.loaded && <span className="playing">Playing</span>}
     {!renaming && <Menu position="bottom-end" withinPortal>
       <Menu.Target><ActionIcon variant="subtle" color="gray" size={48} aria-label={`${entry.name} actions`}><EllipsisVertical size={20}/></ActionIcon></Menu.Target>
       <Menu.Dropdown>

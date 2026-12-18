@@ -13,7 +13,7 @@
     "test:quick": "playwright test --grep @smoke --workers=2"
   },
   "dependencies": {
-    "@fontsource/source-serif-4": "5.3.2",
+    "@fontsource-variable/geist": "5.3.1",
     "@mantine/core": "9.6.2",
     "@mantine/hooks": "9.6.2",
     "@tauri-apps/api": "2.11.1",

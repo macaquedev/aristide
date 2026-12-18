@@ -2,28 +2,24 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { MantineProvider, createTheme } from '@mantine/core';
 import '@mantine/core/styles.css';
-import '@fontsource/source-serif-4/latin-400.css';
-import '@fontsource/source-serif-4/latin-600.css';
-import '@fontsource/source-serif-4/latin-ext-400.css';
-import '@fontsource/source-serif-4/latin-ext-600.css';
-import '@fontsource/source-serif-4/latin-400-italic.css';
-import '@fontsource/source-serif-4/latin-ext-400-italic.css';
+import '@fontsource-variable/geist';
 import './style.css';
 import { App } from './App';
 const Study = React.lazy(() => import('./design/Study').then(module => ({ default: module.Study })));
 
 const theme = createTheme({
-  fontFamily: 'Source Serif 4, Georgia, serif',
-  fontSizes: { xs: '0.8rem', sm: '1rem', md: '1rem', lg: '1.25rem', xl: '1.25rem' },
-  headings: { fontFamily: 'Source Serif 4, Georgia, serif', fontWeight: '600' },
+  fontFamily: 'Geist Variable, system-ui, sans-serif',
+  fontSizes: { xs: '0.8rem', sm: '1rem', md: '1rem', lg: '1.125rem', xl: '1.125rem' },
+  headings: { fontFamily: 'Geist Variable, system-ui, sans-serif', fontWeight: '600' },
   colors: {
-    dark: ['#f1ede0', '#d9d5ca', '#b4b0a4', '#8e8b81', '#5b5a52', '#42413a', '#2b2b27', '#1b1b19', '#141412', '#10100f'],
-    ochre: ['#fff8dd', '#ffefb0', '#ffe484', '#ffcf53', '#f7ba33', '#edab21', '#c7860b', '#915400', '#714000', '#512900'] },
-  primaryColor: 'ochre',
+    dark: ['#f4f5f8', '#d7d9df', '#a1a5b0', '#868996', '#555862', '#34353d', '#222329', '#101115', '#0d0e11', '#08090b'],
+    iris: ['#edf1ff', '#d9e2ff', '#bdcdff', '#9ab5ff', '#7799ff', '#547cff', '#3b63ee', '#2d4fd1', '#203da5', '#172c78'],
+  },
+  primaryColor: 'iris',
   primaryShade: { dark: 3, light: 7 },
   autoContrast: true,
   luminanceThreshold: 0.45,
-  defaultRadius: 'xs',
+  defaultRadius: 'md',
 });
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
