@@ -69,9 +69,21 @@ on the new organ. Show uncertain matches and missing stops, and let
 the player correct the mapping without changing the imported organ.
 Switching back should restore the previous organ's assignments.
 
-**Still open.** When projects reuse a console, which edits should
-propagate to other projects and which should stay local? Decide how
-to store references and copies before changing the file format.
+**Local overrides are the default for shared consoles.** Editing a
+console in a project changes only that project. It continues to inherit
+updates to settings the player has left alone. Where both change the
+same setting, the local value wins. Clearing an override restores the
+current shared value.
+
+For example, add a row of pistons for one recital. Other projects keep
+their existing consoles. If the shared console later gains a new pedal
+assignment, the recital inherits it and keeps its extra pistons. Making
+the row available to other projects requires an explicit change to the
+shared console.
+
+**Still open.** Decide how to handle a shared control being removed
+while a project overrides it. Specify storage and migration before
+changing the file format.
 
 ### What a key plays
 
