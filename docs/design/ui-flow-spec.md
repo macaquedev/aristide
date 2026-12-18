@@ -294,11 +294,21 @@ consume the history. Auditioning old entries should not displace them.
 ### Portable registrations and performances
 
 A reusable console profile maps physical or on-screen controls onto an
-organ. Separately, a portable registration describes a sound to recreate
-on another instrument. Match by musical role, division, family and
-footage across languages. Show substitutions, uncertain matches and
-missing voices. Allow corrections and retain the source registration.
-A similar name alone cannot establish a good tonal match.
+organ. A portable registration can be translated to another instrument
+with either of two goals. Consider moving a French Romantic fonds
+registration from Caen to a German Baroque organ.
+
+- **Acoustic matching** seeks the closest available sound to the Caen
+  registration. Consider the combined timbre, balance and attack across
+  the compass, even if the closest blend uses unexpected stop families.
+- **Musical matching** preserves the role of the registration in the
+  piece. Choose an idiomatic foundation ensemble on the German organ,
+  even when it sounds quite different from Caen.
+
+Use division, family and footage across languages as clues. A similar
+name alone cannot establish a good match. Show substitutions, uncertain
+matches and missing voices for either goal. Allow corrections and retain
+the source registration. The default choice remains open.
 
 A recital can collect pieces with their instruments, console arrangements,
 scores, registrations and independent sequences. A player should be able
