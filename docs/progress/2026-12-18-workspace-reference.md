@@ -1,8 +1,5 @@
 # Workspace reference
 
-Alex chose the current Niri and iNiR desktop as inspiration for the
-workspace. Use the distinction between the desktop's persistent orientation
-cues and the tools summoned on demand when exploring discovery in Aristide.
 Alex chose the [overview](../design/ui-flow-spec.md#overview-and-discovery)
 as the main way to find, open and move windows. The exact layout remains open.
 
@@ -19,10 +16,13 @@ choose the sequencer. Leave the two divisions at their existing sizes.
 Open the overview again and find the sequencer where it was left. Check
 that changing workspaces leaves the registration and held notes intact.
 
-Try tight gaps, preset column widths and vertical stacks. Use rounding
-to distinguish the edges of windows. Inside a division, leave stop names
-and their current state easy to scan. Avoid assigning a permanent tab to
+Explore preset column widths and vertical stacks. Keep stop names and
+their current state easy to scan. Avoid assigning a permanent tab to
 each kind of window.
+
+Aristide has its own themes. The player's desktop is neither a visual
+template nor a source of configuration. The current app offers dark and
+light modes. Custom themes remain a design target.
 
 This is a design reference. No workspace behaviour has been implemented
 in this increment. The shell's placement, shortcuts and visual treatment

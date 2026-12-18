@@ -224,8 +224,7 @@ design target. The five-panel shell below describes the current implementation.
 
 ### Overview and discovery
 
-The Niri and iNiR desktop is the reference for navigation. A single
-overview shows all workspaces and the windows in each. Players can
+A single overview shows all workspaces and the windows in each. Players can
 focus a window, move it to another workspace or open a new one from
 there. Keep a visible way to reach the overview without a shortcut.
 
@@ -554,7 +553,7 @@ Settings (formerly Setup) holds what is configured once for Aristide itself, wha
 - Audio: device, buffer size, sample rate, with a plain-language latency readout.
 - Speakers: name the output groups that appear as columns in Sound.
 - Screens: a picture of the connected screens. Move windows between them by dragging or choosing a destination.
-- Appearance: dark or light, comfortable or compact.
+- Appearance: choose or customise an Aristide theme and set the control density.
 
 **Errors are modals.** Anything that needs a decision or stops the sound gets a popup: a device unplugged, missing sample files, a borrowed organ that has moved, an organ that can't be opened. One sentence on what happened, one on what to do, one or two buttons. Never a raw error string.
 
@@ -564,7 +563,10 @@ Settings (formerly Setup) holds what is configured once for Aristide itself, wha
 
 These rules are applied without exceptions, so that the look needs no taste to maintain.
 
-- Dark by default. Consoles sit in dim rooms beside a music desk. Light is an option.
+- Aristide has its own visual identity and customisable themes. Start
+  with a dark theme and offer a light option. Store the player's choice
+  in Aristide. Never import or follow desktop settings, wallpaper colours,
+  system themes or window manager configuration.
 - Flat and abstract. No wood, ivory or drawknob photographs. Users build custom organs, so the console must not imitate any one instrument.
 - Three colours with jobs. One accent for on or active, one for custom or modified, red only for Panic and destructive actions. Everything else is grey. Divisions are told apart by position and heading, not colour.
 - One typeface, two weights, three sizes. Stop name large, pitch small, everything else medium.
