@@ -249,7 +249,20 @@ either leaves the other's settings in place.
 - A Sequence window shows the stepper as an ordered list that can be reordered, inserted into and labelled.
 - Pistons, Prev and Next can be MIDI-learnt to physical pistons and toe studs.
 
-**Still open.** Decide how players choose which parameters to capture,
+### Independent sequences
+
+A project can run several sequences at once. Start a conventional organ
+with one registration sequence. Each sequence has its own position and
+controls. Advancing, stopping or restarting one leaves the others running
+at their own positions.
+
+For example, a thumb piston advances the registration while a second
+sequence moves a sound through the room and a third changes tuning.
+The player can step back one registration without rewinding either
+of the other sequences.
+
+**Still open.** Decide what happens when two sequences or a player and
+a sequence change the same parameter. Decide how players choose what to capture,
 how sequences refer to combinations and how transitions work. Preserve
 existing registrations when introducing selective recall. Specify the
 storage migration before changing files.
