@@ -182,6 +182,23 @@ design target. The five-panel shell below describes the current implementation.
 - A sequencer can occupy its own window. Closing it leaves the sequence
   available to assigned controls. Its position on the console is optional.
 
+### Overview and discovery
+
+The Niri and iNiR desktop is the reference for navigation. A single
+overview shows all workspaces and the windows in each. Players can
+focus a window, move it to another workspace or open a new one from
+there. Keep a visible way to reach the overview without a shortcut.
+
+Show open windows and available tools before the player types anything.
+Typing narrows the results. Distinguish going to an existing window
+from opening another view. Someone using touch alone can browse,
+choose a window and select its destination without typing or dragging.
+
+For example, a player looking for the sequencer can see where it is
+already open and go straight to it. Moving its window leaves its
+position in the music and all held notes intact. Dismissing the
+overview without choosing anything returns to the same view.
+
 **Still open.** Where does a newly opened window appear, and when
 should an existing view be reused? Decide those behaviours before
 designing the window controls. Sequence semantics and layout storage

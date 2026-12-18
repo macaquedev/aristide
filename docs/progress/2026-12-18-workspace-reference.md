@@ -3,7 +3,8 @@
 Alex chose the current Niri and iNiR desktop as inspiration for the
 workspace. Use the distinction between the desktop's persistent orientation
 cues and the tools summoned on demand when exploring discovery in Aristide.
-The exact layout remains open.
+Alex chose the [overview](../design/ui-flow-spec.md#overview-and-discovery)
+as the main way to find, open and move windows. The exact layout remains open.
 
 ## Proposed interaction to test
 
