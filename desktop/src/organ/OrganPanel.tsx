@@ -27,12 +27,24 @@ const pitchName = (shift: number) => pitches.find(p => Number(p.value) === shift
 
 /** Organ: this organ's divisions, stops and couplers down the left, the selected one's editor on the right.
  * Renames land live; adding, moving and removing rebuild the organ from its file. */
-export function OrganPanel({ organ, state, stopId, select, offerUndo, openScope }: {
+export function OrganPanel({ organ, state, send, stopId, select, offerUndo, openScope }: {
+  send: (path: string, values: Params) => Promise<Snapshot>;
   organ: string; state: Snapshot; stopId?: number; select: (id: number) => void;
   offerUndo: (undo?: () => void) => void; openScope: (id: string) => void;
 }) {
   const [selection, setSelection] = useState<Selection | undefined>(stopId === undefined ? undefined : { kind: 'stop', id: stopId });
   const [failure, setFailure] = useState<string>();
+  const [savingFade, setSavingFade] = useState(false);
+  const changeFade = async (enabled: boolean, undo = false) => {
+    setSavingFade(true);
+    try {
+      await send('sample_end_fade', { on: Number(enabled) });
+      offerUndo(undo ? undefined : () => void changeFade(!enabled, true));
+    } catch {
+      setFailure('The sample ending setting could not be saved. Check that the organ file is writable.');
+    } finally { setSavingFade(false); }
+  };
+  useEffect(() => () => offerUndo(undefined), [organ, offerUndo]);
   const [confirm, setConfirm] = useState<{ title: string; message: string; run: () => void }>();
   const [menu, setMenu] = useState<{ x: number; y: number; target: Selection }>();
   const [renaming, setRenaming] = useState<Selection>();
@@ -169,6 +181,10 @@ export function OrganPanel({ organ, state, stopId, select, offerUndo, openScope 
 
   return <div className="organ-panel">
     <nav ref={tree} className="organ-tree" aria-label="Organ" onKeyDown={onTreeKey} data-dragging={drag ? true : undefined}>
+      {state.sample_end_fade !== undefined && <Switch label="Fade sample endings"
+        description="Applies to new notes. Turning this off may cause clicks."
+        checked={state.sample_end_fade} disabled={busy || savingFade}
+        onKeyDown={event => event.stopPropagation()} onChange={event => void changeFade(event.currentTarget.checked)}/>}
       {manuals.map(manual => { const own = stops.filter(s => s.midx === manual.idx); return <section key={manual.idx} aria-label={manual.name} data-midx={manual.idx}>
         <Button className="organ-division" fullWidth justify="space-between" variant={division?.idx === manual.idx ? 'light' : 'subtle'} color={division?.idx === manual.idx ? undefined : 'gray'}
           data-selected={division?.idx === manual.idx} data-drop={!own.length && drag?.to?.midx === manual.idx ? 'after' : undefined}

@@ -630,6 +630,11 @@ impl SampledVoice {
                 self.phase = SamplePhase::FadeOut;
                 self.release.amplitude = 1.0;
             } else {
+                // A missing stream slot cuts the recording short. Always
+                // protect that artificial boundary, even with the fade off.
+                if ctx.tail_last + 1.0 < second.unwrap_or(sample).frames() as f64 {
+                    self.release.guard_frames = crate::END_FADE_FRAMES;
+                }
                 self.release.guard_frames = self.release.guard_frames.min(remaining);
             }
         }
@@ -898,7 +903,7 @@ impl SampledVoice {
         }
     }
 
-    /// EOF guard: a tail must reach the end of its material silent.
+    /// Optional fade at the end of a recorded release.
     /// Decay compensation can leave boosted level near EOF (and some
     /// sets simply end hot); fade the final ~46 ms instead of cutting.
     #[inline]
@@ -913,7 +918,7 @@ impl SampledVoice {
             return;
         };
         let remaining = last - position;
-        if remaining < self.release.guard_frames {
+        if self.release.guard_frames > 0.0 && remaining < self.release.guard_frames {
             let scale = (remaining / self.release.guard_frames).max(0.0) as f32;
             *left *= scale;
             *right *= scale;

@@ -399,6 +399,7 @@ pub struct Console {
     stop_noise_open: HashMap<StopId, u64>,
     coupler_noise_open: HashMap<usize, u64>,
     trem_noise_open: Option<u64>,
+    pub(crate) sample_end_fade: bool,
     noises_enabled: bool,
     noise_volume: f32,
     /// Per manual index: the enclosures (engine indices) its stops sit
@@ -660,6 +661,7 @@ impl Console {
             stop_noise_open: HashMap::new(),
             coupler_noise_open: HashMap::new(),
             trem_noise_open: None,
+            sample_end_fade: true,
             noises_enabled: true,
             noise_volume: 0.7,
             manual_enclosures: Vec::new(),

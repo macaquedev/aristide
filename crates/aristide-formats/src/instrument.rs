@@ -135,6 +135,9 @@ pub struct Definition {
     pub reverb: sidecar::ReverbConfig,
     #[serde(default)]
     pub noises: sidecar::NoisesConfig,
+    /// Absent on existing organs, which fade the end of each release.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_end_fade: Option<bool>,
     #[serde(default)]
     pub enclosures: sidecar::EnclosuresConfig,
     #[serde(default)]
@@ -627,6 +630,7 @@ impl Definition {
             tuning: self.tuning.clone(),
             reverb: self.reverb.clone(),
             noises: self.noises.clone(),
+            sample_end_fade: self.sample_end_fade,
             enclosures: self.enclosures.clone(),
             couplers: self.couplers.clone(),
             routing: self.routing.clone(),

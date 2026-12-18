@@ -1370,6 +1370,7 @@ fn configure_couplers_and_noises(
     sidecar: &aristide_formats::sidecar::Sidecar,
     load_warnings: &mut Vec<String>,
 ) {
+    console.sample_end_fade = sidecar.sample_end_fade.unwrap_or(true);
     console.set_coupler_repitch(sidecar.couplers.repitch);
     // Console names for carried couplers ([couplers.rename]): applied
     // before the drop pass, so drop entries written by the console

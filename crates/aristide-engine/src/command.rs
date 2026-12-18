@@ -156,6 +156,8 @@ pub enum Command {
     /// Fade out every sounding voice.
     AllNotesOff,
     SetMasterGain { linear: f32 },
+    /// Fade the last frames of recorded releases on subsequent voices.
+    SetSampleEndFade { enabled: bool },
     /// Convolution reverb wet level (0 bypasses entirely).
     SetReverbWet { wet: f32 },
 }
@@ -166,6 +168,12 @@ pub struct EngineHandle {
 }
 
 impl EngineHandle {
+    /// A control edit can persist before sending while it holds the sole
+    /// producer. Only the consumer can change capacity in the meantime.
+    pub fn can_send(&self) -> bool {
+        self.commands.slots() > 1
+    }
+
     /// Returns `false` if the queue was full and the command dropped.
     pub fn send(&mut self, command: Command) -> bool {
         // Reserve the last slot for Panic. With a single producer a full
@@ -175,6 +183,6 @@ impl EngineHandle {
             self.commands.push(command).ok();
             return true;
         }
-        self.commands.slots() > 1 && self.commands.push(command).is_ok()
+        self.can_send() && self.commands.push(command).is_ok()
     }
 }

@@ -4,7 +4,7 @@ import type { Stop } from '../src/api';
 async function rig(page: Page, extraStops: Stop[] = []) {
   const requests: string[] = [];
   const state = {
-    organ: 'Test organ',
+    organ: 'Test organ', sample_end_fade: true,
     stops: [
       { id: 1, name: 'Bourdon', midx: 0, manual: 'Great', on: false, pitch: { native: 8, footage: null, cents: 0, gain: 0, own: false }, ranks: [{ id: 1, name: 'Bourdon' }] },
       { id: 2, name: 'Principal', midx: 1, manual: 'Pedal', on: false, pitch: { native: 16, footage: null, cents: 0, gain: 0, own: false }, ranks: [{ id: 2, name: 'Principal' }] },
@@ -20,6 +20,7 @@ async function rig(page: Page, extraStops: Stop[] = []) {
     const url = new URL(route.request().url());
     if (route.request().method() === 'POST') {
       requests.push(url.pathname + url.search);
+      if (url.pathname === '/api/sample_end_fade') state.sample_end_fade = url.searchParams.get('on') === '1';
       if (url.pathname === '/api/stop') state.stops.find(s => s.id === Number(url.searchParams.get('id')))!.on = url.searchParams.get('on') === '1';
       if (url.pathname === '/api/setter') state.setter = url.searchParams.get('on') === '1';
       if (url.pathname === '/api/general' && state.setter) { state.generals.push(Number(url.searchParams.get('n'))); state.setter = false; }
@@ -238,4 +239,22 @@ test('an event can press another keyboard, as if coupled', async ({ page }) => {
   await expect.poll(() => requests.filter(url => url.startsWith('/api/organ/rule')).map(url => JSON.parse(new URL(url, 'http://x').searchParams.get('rule')!).events[0].source).at(-1)).toEqual({ keyboard: 1 });
   await expect(page.getByRole('button', { name: 'Source: Pedal · as coupled', exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/keyboard-source.png' });
+});
+
+test('Organ can disable and undo the sample ending fade', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true });
+  try {
+    const { requests } = await rig(page);
+    await page.getByRole('button', { name: 'Organ', exact: true }).tap();
+    const fade = page.getByRole('switch', { name: 'Fade sample endings' });
+    await expect(fade).toBeChecked();
+    await fade.tap();
+    await expect(fade).not.toBeChecked();
+    await page.screenshot({ path: 'test-results/sample-end-fade.png' });
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(fade).toBeChecked();
+    expect(requests.filter(r => r.startsWith('/api/sample_end_fade'))).toEqual([
+      '/api/sample_end_fade?on=0', '/api/sample_end_fade?on=1',
+    ]);
+  } finally { await page.close(); }
 });

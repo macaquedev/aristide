@@ -144,6 +144,8 @@ struct Snapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     coupler_repitch: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    sample_end_fade: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     noises: Option<NoisesView>,
     #[serde(skip_serializing_if = "Option::is_none")]
     enclosures: Option<Vec<EnclosureView>>,
@@ -1131,6 +1133,7 @@ fn snapshot(state: &State) -> Snapshot {
             high: keyboard.compass.1,
         }),
         coupler_repitch: console.map(|console| console.coupler_repitch()),
+        sample_end_fade: console.map(|console| console.sample_end_fade),
         noises: console.map(|console| {
             let (enabled, volume) = console.noises();
             NoisesView {

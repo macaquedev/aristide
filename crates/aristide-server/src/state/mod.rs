@@ -441,6 +441,9 @@ impl State {
         if let Some(engine) = loaded.engine {
             self.engine = engine;
         }
+        self.engine.send(Command::SetSampleEndFade {
+            enabled: loaded.console.sample_end_fade,
+        });
         self.control = Control::Organ(loaded.console);
         self.suggested_channels = loaded.suggested_channels;
         self.trems = loaded.trems;

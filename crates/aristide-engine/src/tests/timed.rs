@@ -98,6 +98,30 @@ fn constant_pipe_with_release(length: usize) -> (Engine, EngineHandle) {
 }
 
 #[test]
+fn sample_end_fade_is_latched_when_a_voice_starts() {
+    let (mut engine, mut handle) = constant_pipe_with_release(4800);
+    for id in 1..=3 {
+        if id > 1 {
+            start(&mut handle, id, 0, 0);
+        }
+        render(&mut engine, 4800);
+        // Changing the setting while a key is held affects the next key.
+        handle.send(Command::SetSampleEndFade { enabled: id != 1 });
+        handle.send(Command::StopVoice { handle: id });
+        let release = render(&mut engine, 5000);
+        let middle = release[2 * 2400];
+        assert!(middle > 0.01);
+        let near_end = release[2 * 4700];
+        if id == 2 {
+            assert!((near_end - middle).abs() < 0.0001);
+        } else {
+            assert!(near_end < middle * 0.1);
+        }
+        assert!(silent(&release[2 * 4800..]));
+    }
+}
+
+#[test]
 fn a_second_stop_cannot_interrupt_a_separate_release() {
     let (mut engine, mut handle) = constant_pipe_with_release(24000);
     render(&mut engine, 4800);

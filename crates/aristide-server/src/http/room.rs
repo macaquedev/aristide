@@ -10,6 +10,31 @@ use super::{bad_request, json, param, Reply};
 use super::snapshot::{state_json, state_json_locked};
 use crate::State;
 
+pub(super) fn sample_end_fade(state: &Mutex<State>, query: &str) -> Reply {
+    let enabled = match param(query, "on") {
+        Some("0") => false,
+        Some("1") => true,
+        _ => return bad_request("expected on=0 or on=1"),
+    };
+    let mut state = state.lock().expect("state poisoned");
+    if state.is_loading() || state.console().is_none() {
+        return bad_request("load an organ first");
+    }
+    if !state.engine.can_send() {
+        return bad_request("engine busy");
+    }
+    // A player's playback preference can be saved on an adopted organ.
+    // Only unsaved CLI combinations lack an Aristide file.
+    if let Some(path) = &state.composite_path
+        && let Err(err) = crate::config::write_sample_end_fade(path, enabled)
+    {
+        return bad_request(&err);
+    }
+    state.engine.send(Command::SetSampleEndFade { enabled });
+    state.console_mut().unwrap().sample_end_fade = enabled;
+    json(state_json_locked(&state))
+}
+
 pub(super) fn noises(state: &Mutex<State>, query: &str) -> Reply {
     {
         let mut state = state.lock().expect("state poisoned");

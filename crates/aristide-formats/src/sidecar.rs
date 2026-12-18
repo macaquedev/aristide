@@ -52,6 +52,9 @@ pub struct Sidecar {
     pub reverb: ReverbConfig,
     #[serde(default)]
     pub noises: NoisesConfig,
+    /// Absent on existing organs, which fade the end of each release.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_end_fade: Option<bool>,
     #[serde(default)]
     pub enclosures: EnclosuresConfig,
     #[serde(default)]

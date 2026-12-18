@@ -79,6 +79,7 @@ pub(crate) fn respond(
         (Method::Post, "/api/stop") => stops::draw,
         (Method::Post, "/api/cancel") => play::cancel,
         (Method::Post, "/api/coupler") => couplers::engage,
+        (Method::Post, "/api/sample_end_fade") => room::sample_end_fade,
         (Method::Post, "/api/noises") => room::noises,
         (Method::Post, "/api/bus") => room::bus,
         (Method::Post, "/api/reverb") => room::reverb,
@@ -990,6 +991,19 @@ mod tests {
         // The query parses as f32; persisted as f64, only that much
         // precision survives.
         assert_eq!(saved.sidecar.noises.volume, 0.3_f32 as f64);
+
+        assert!(state_json(&state).contains(r#""sample_end_fade":true"#));
+        let invalid = respond(&state, &Method::Post, "/api/sample_end_fade?on=no");
+        assert_eq!(invalid.status_code().0, 400);
+        respond(&state, &Method::Post, "/api/sample_end_fade?on=0");
+        assert!(state_json(&state).contains(r#""sample_end_fade":false"#));
+        let saved = aristide_formats::instrument::load(&path).expect("reloads");
+        assert_eq!(saved.sidecar.sample_end_fade, Some(false));
+        assert!(!saved.sidecar.noises.enabled);
+        respond(&state, &Method::Post, "/api/sample_end_fade?on=1");
+        let saved = aristide_formats::instrument::load(&path).expect("reloads");
+        assert_eq!(saved.sidecar.sample_end_fade, None);
+        assert!(state_json(&state).contains(r#""sample_end_fade":true"#));
 
         // Mid-rebuild, the whole-instrument write refuses rather than
         // race the file the rebuild is about to replace.

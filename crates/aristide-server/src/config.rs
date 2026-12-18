@@ -1940,6 +1940,18 @@ pub fn write_composite_reverb_wet(path: &Path, wet: f64) -> Result<(), String> {
     write_atomically(path, doc.to_string())
 }
 
+/// Only store the override. Returning to the default also restores
+/// compatibility with readers predating this optional instrument key.
+pub fn write_sample_end_fade(path: &Path, enabled: bool) -> Result<(), String> {
+    let mut doc = composite_doc(path)?;
+    if enabled {
+        doc.remove("sample_end_fade");
+    } else {
+        doc["sample_end_fade"] = toml_edit::value(false);
+    }
+    write_atomically(path, doc.to_string())
+}
+
 /// Write the organ file's `[noises]` table — drawstop thumps, coupler
 /// clacks, the blower — creating it when the file has none.
 pub fn write_composite_noises(path: &Path, enabled: bool, volume: f64) -> Result<(), String> {

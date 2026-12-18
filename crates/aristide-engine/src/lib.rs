@@ -46,6 +46,7 @@ use wind::{WindGroup, MAX_WIND_GROUPS};
 pub use command::{Command, EngineHandle};
 
 pub const MAX_VOICES: usize = 2048;
+const END_FADE_FRAMES: f64 = 2048.0;
 
 /// Loop-position → release-tail splice length. Phase-aligned release
 /// selection (M4) will replace this fixed equal-power-ish ramp.
@@ -148,6 +149,7 @@ pub struct Engine {
     timed_voices: bool,
     /// Max random pallet-close delay applied to key releases, frames.
     release_stagger_frames: f32,
+    sample_end_fade: bool,
     /// Limiter envelope: the current tracked bus peak (decaying).
     limiter_envelope: f32,
     limiter_release: f32,
@@ -189,6 +191,7 @@ impl Engine {
             stop_batch: Vec::with_capacity(MAX_VOICES),
             timed_voices: false,
             release_stagger_frames: 0.008 * sample_rate,
+            sample_end_fade: true,
             limiter_envelope: 0.0,
             limiter_release: (-1.0 / (LIMITER_RELEASE_SECONDS * sample_rate)).exp(),
             master_gain: DEFAULT_MASTER_GAIN,
@@ -679,6 +682,7 @@ impl Engine {
             Command::NoteOn { key, freq_hz } => self.note_on(key, freq_hz),
             Command::NoteOff { key } => self.note_off(key),
             Command::AllNotesOff => self.all_notes_off(),
+            Command::SetSampleEndFade { enabled } => self.sample_end_fade = enabled,
             Command::SetMasterGain { linear } => {
                 if linear.is_finite() && (0.0..=4.0).contains(&linear) {
                     self.master_gain = linear;
@@ -747,7 +751,7 @@ impl Engine {
                 fade_scale: 1.0,
                 amplitude: 1.0,
                 tail_gain: 1.0,
-                guard_frames: 2048.0,
+                guard_frames: if self.sample_end_fade { END_FADE_FRAMES } else { 0.0 },
                 tail_decay: 1.0,
                 charge: 1.0,
                 charge_deficit: 0.0,

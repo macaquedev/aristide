@@ -10,6 +10,7 @@ export type Stop = {
 };
 export type Snapshot = {
   organ?: string; loading?: string; load_error?: string;
+  sample_end_fade?: boolean;
   stops: Stop[];
   manuals: { idx: number; name: string; pedal: boolean; held: number[]; first_key?: number; key_count?: number; kind?: string }[];
   couplers: { idx: number; name: string; on: boolean; hidden?: boolean; routes: { from?: number; to?: number; shift?: number }[] }[];

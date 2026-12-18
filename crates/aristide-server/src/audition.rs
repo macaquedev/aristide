@@ -122,6 +122,7 @@ fn render_events(
         ensure!(handle.send(cmd), "audition command queue full");
         Ok::<_, anyhow::Error>(())
     };
+    send(Command::SetSampleEndFade { enabled: console.sample_end_fade })?;
     for (ms, manual, key, on) in events {
         let next = ms * RATE / 1000;
         for chunk in samples[channels * frame..channels * next].chunks_mut(channels * 256) {

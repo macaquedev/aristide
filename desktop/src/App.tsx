@@ -74,7 +74,7 @@ export function App() {
         density={density} changeDensity={value => { setDensity(value); localStorage.setItem('aristide-density', value); }}/>}
       {panel === 'Tuning' && (state?.organ ? <TuningPanel key={tuningScope} organ={state.organ} offerUndo={offerUndo} scope={tuningScope}/> : <Stack align="center" p="xl"><Text>Choose an organ to tune.</Text><Button onClick={() => setPanel('Library')}>Open Library</Button></Stack>)}
       {panel === 'Sound' && (state?.organ ? <SoundPanel organ={state.organ} offerUndo={offerUndo} openSettings={() => setPanel('Settings')}/> : <Stack align="center" p="xl"><Text>Choose an organ first.</Text><Button onClick={() => setPanel('Library')}>Open Library</Button></Stack>)}
-      {panel === 'Organ' && (state?.organ ? <OrganPanel organ={state.organ} state={state} stopId={state.stops.some(s => s.id === selected) ? selected : undefined}
+      {panel === 'Organ' && (state?.organ ? <OrganPanel send={engine.send} organ={state.organ} state={state} stopId={state.stops.some(s => s.id === selected) ? selected : undefined}
         select={setSelected} offerUndo={offerUndo} openScope={(scope: string) => { setTuningScope(scope); setPanel('Tuning'); }}/>
         : <Stack align="center" p="xl"><Text>Choose an organ to edit.</Text><Button onClick={() => setPanel('Library')}>Open Library</Button></Stack>)}
     </main>
