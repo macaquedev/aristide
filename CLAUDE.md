@@ -44,7 +44,8 @@ settings. Imported organs and samples remain untouched; customisation lives in l
   stop's editor opens through the stop; sheets and edits must leave audio
   running. Follow the spec's autosave, global undo, snapshots and shared
   number behaviour.
-- Use the new five-panel shell: Play, Organ, Sound, Tuning, Library, with
+- The current shell has Play, Organ, Sound, Tuning and Library. Follow the
+  spec's Workspace and windows section for the planned transition. Keep
   Settings separate (Alex, 2026-09-23: organ settings apart from Aristide's).
   Do not bring back the old Voice workspace or its settings hierarchy.
 - Follow the new Visual rules without exceptions: flat and abstract, dark by
@@ -55,7 +56,7 @@ settings. Imported organs and samples remain untouched; customisation lives in l
   editor and Tuning, first produce four structurally different clickable mocks as specified;
   let Alex pick by feel, then make four mutations of the chosen direction.
   Do not choose a winner on Alex's behalf or implement the old editor by default.
-- Design for one medium touchscreen first, with touch and mouse working throughout;
+- Design for desktop and medium touchscreen, with touch and mouse working throughout;
   account for the spec's small-screen sheets and multiple-screen arrangements.
 - Show through layout, controls and visible state; do not fill screens with
   explanatory prose. Use short labels, group related controls, and keep help

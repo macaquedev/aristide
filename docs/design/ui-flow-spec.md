@@ -25,7 +25,7 @@ circuits and virtual acoustic spaces are design targets.
 5. **Openness.** Let musicians inspect, modify, automate and exchange their
    work. Respect sample licences and preserve imported files.
 
-**Where it's used.** Mostly at the console, hands near the keys, often on a touchscreen. Also at a desk with mouse and keyboard. Users may have any number and size of screens. The reference case for design is one medium touchscreen. Everything must work by touch and by mouse.
+**Where it's used.** Mostly at the console, hands near the keys, often on a touchscreen. Also at a desk with mouse and keyboard. Users may have any number and size of screens. Design for both a desktop and a medium touchscreen. Core operations, including arranging windows, must work with touch alone and with a mouse.
 
 ## Core model
 
@@ -117,11 +117,11 @@ A stop rule can express the following behaviours.
 
 These seven rules apply on every screen and outrank any individual screen's design.
 
-1. **Play is home.** Opening a project lands on Play. Every other screen is one tap from it and one tap back.
+1. **Play is home.** Opening a project lands on Play. Keep a direct way back to the playing layout without closing editors.
 2. **Everything is editable, always.** There is no lock and no perform or edit mode (Alex, 23 Sept 2026, replacing the padlock). Tapping a stop draws it; long-press or right-click opens it. Setting pistons works as always.
 3. **You enter a stop's editor through the stop.** Long-press or right-click a stop to open it in Organ. At the console you open the thing you're pointing at and never navigate to it.
 4. **Sound never stops.** No screen change, sheet or edit interrupts audio. Only replacing the active project may do so.
-5. **Sheets, not dialogs, for editing.** Editors and pickers slide in while the keys keep working. Modals are reserved for errors, destructive actions and decisions that block progress.
+5. **Editors are ordinary windows.** Pickers can use temporary sheets. Keep the keys working throughout. Modals are reserved for errors, destructive actions and decisions that block progress.
 6. **No save button.** The project and its layers autosave, undo is global and deep, and snapshots mark a version on purpose.
 7. **Every number behaves the same.** Drag to change, tap for a stepper, type if there's a keyboard, long-press to assign a control.
 
@@ -135,11 +135,38 @@ flowchart LR
   P -.-> S[Settings]
 ```
 
-Play sits at the centre and every other panel returns to it.
+The arrows describe how to reach a tool. Opening it can leave Play visible.
+
+## Workspace and windows
+
+Alex chose a hybrid tiling workspace on 18 December 2026. This is the
+design target. The five-panel shell below describes the current implementation.
+
+- Start with a playable arrangement generated from the organ. A player
+  can build a registration by division without arranging anything first.
+- A workspace scrolls horizontally through columns. Split a column
+  into tiles and subdivide those tiles as needed. Opening a window
+  must not unexpectedly resize or rearrange the existing console.
+- Support pinning, floating, additional workspaces and moving windows
+  between displays. Give touch users an alternative to precise dragging
+  or keyboard shortcuts.
+- Playing and editing windows follow the same rules. For example, open
+  the Montre from its stop, tile its editor next to the Grand-Orgue,
+  leave it open while playing, or show it on another screen.
+- Two views of the Montre edit the same stop. Duplicating the stop
+  creates a distinct musical object. Closing a view leaves the stop,
+  its current state and its hardware assignments intact.
+- A sequencer can occupy its own window. Closing it leaves the sequence
+  available to assigned controls. Its position on the console is optional.
+
+**Still open.** Where does a newly opened window appear, and when
+should an existing view be reused? Decide those behaviours before
+designing the window controls. Sequence semantics and layout storage
+are separate decisions.
 
 ## Screens and shell
 
-The current shell has five panels and a separate Settings screen. The flows below describe the single-instrument case. In a larger project, Organ and Tuning act on the selected instrument. Changing selection leaves the other instruments playing.
+The current shell has five panels and a separate Settings screen. Its tab and top bar layout is not a requirement for the workspace. The flows below describe the single-instrument case. In a larger project, Organ and Tuning act on the selected instrument. Changing selection leaves the other instruments playing.
 
 | Screen | Purpose | How often seen |
 |---|---|---|
@@ -155,7 +182,7 @@ The current shell has five panels and a separate Settings screen. The flows belo
 
 Sheets that slide over any panel: source picker (choose a rank from any loaded organ), assign control (MIDI-learn or LFO for any number), snapshots (saved versions of the project).
 
-A new feature should become a row, column or sheet in an existing panel before it becomes a new screen.
+Temporary choices can stay in sheets even when the editor is tiled.
 
 **Top bar, identical everywhere, left to right:** project name (defaults to the organ name), panel tabs (Play, Organ, Sound, Tuning, Library), undo, CPU and memory readout, Panic, Settings.
 
@@ -197,7 +224,7 @@ A combination stores which stops are on and nothing else. It works exactly as on
 - To store: press Set, then a piston. To recall: press the piston.
 - Divisionals sit under each division's column and can be absent.
 - Combinations live in named sets ("Franck Choral 3", "Sunday"), chosen from a dropdown beside the pistons and saved separately from the instrument. One instrument serves many pieces.
-- A Sequence sheet shows the stepper as an ordered list that can be reordered, inserted into and labelled.
+- A Sequence window shows the stepper as an ordered list that can be reordered, inserted into and labelled.
 - Pistons, Prev and Next can be MIDI-learnt to physical pistons and toe studs.
 
 **Why on/off only.** Delay, routing, tuning and every other parameter belong to the stop. To have the Théorbe at 120 ms to the front and at 300 ms to the rear, make two stops and let pistons choose between them. This gives scene-like changes using a concept every organist already knows.
@@ -362,7 +389,7 @@ Settings (formerly Setup) holds what is configured once for Aristide itself, wha
 - Console: re-run "press a key on each manual", and MIDI-learn pistons, swell pedals and toe studs.
 - Audio: device, buffer size, sample rate, with a plain-language latency readout.
 - Speakers: name the output groups that appear as columns in Sound.
-- Screens: a picture of the connected screens. Drag panels onto them.
+- Screens: a picture of the connected screens. Move windows between them by dragging or choosing a destination.
 - Appearance: dark or light, comfortable or compact.
 
 **Errors are modals.** Anything that needs a decision or stops the sound gets a popup: a device unplugged, missing sample files, a borrowed organ that has moved, an organ that can't be opened. One sentence on what happened, one on what to do, one or two buttons. Never a raw error string.
