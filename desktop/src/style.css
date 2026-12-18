@@ -128,8 +128,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   user-select: none;
   -webkit-touch-callout: none;
 }
-.stop-pitch { flex: none; color: var(--quiet); font-size: .8rem; }
-.stop-name { font-size: 1.125rem; line-height: 1.13; letter-spacing: -.025em; }
+.stop-pitch { flex: none; color: var(--quiet); font-size: .75rem; }
+.stop-name { font-size: .875rem; line-height: 1.25; letter-spacing: -.01em; }
 .stop[aria-pressed=true], .auxiliary button[aria-pressed=true], .pistons button[data-variant=filled] {
   color: var(--on-lit);
   background: var(--lit);
