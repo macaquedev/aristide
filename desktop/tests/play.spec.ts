@@ -11,7 +11,7 @@ async function rig(page: Page, extraStops: Stop[] = []) {
       ...extraStops,
     ],
     manuals: [{ idx: 0, name: 'Great', pedal: false, held: [] }, { idx: 1, name: 'Pedal', pedal: true, held: [] }],
-    couplers: [], trems: [], generals: [] as number[], setter: false, gain: 0.178,
+    couplers: [] as { idx: number; name: string; on: boolean; routes: { from: number }[] }[], trems: [], generals: [] as number[], setter: false, gain: 0.178,
     combinations: { matching_generals: [] as number[], divisionals: {}, matching_divisionals: {}, frame: 0, frames: 0 },
     library: [{ name: 'Test organ', path: '/fixtures/demo.organ' }],
     midi: { ports: [], manuals: [] },
@@ -22,6 +22,9 @@ async function rig(page: Page, extraStops: Stop[] = []) {
       requests.push(url.pathname + url.search);
       if (url.pathname === '/api/sample_end_fade') state.sample_end_fade = url.searchParams.get('on') === '1';
       if (url.pathname === '/api/stop') state.stops.find(s => s.id === Number(url.searchParams.get('id')))!.on = url.searchParams.get('on') === '1';
+      if (url.pathname === '/api/coupler') state.couplers[0].on = url.searchParams.get('on') === '1';
+      if (url.pathname === '/api/cancel') state.stops.forEach(stop => { stop.on = false; });
+      if (url.pathname === '/api/stepper') state.combinations.frame += url.searchParams.get('go') === 'next' ? 1 : -1;
       if (url.pathname === '/api/setter') state.setter = url.searchParams.get('on') === '1';
       if (url.pathname === '/api/general' && state.setter) { state.generals.push(Number(url.searchParams.get('n'))); state.setter = false; }
     }
@@ -88,6 +91,7 @@ test('small screen keeps navigation and pistons inside the viewport', async ({ p
   await rig(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.getByRole('button', { name: 'Panic', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'General 8' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'test-results/play-small.png', fullPage: true });
 });
 
@@ -257,4 +261,30 @@ test('Organ can disable and undo the sample ending fade', async ({ browser }) =>
       '/api/sample_end_fade?on=0', '/api/sample_end_fade?on=1',
     ]);
   } finally { await page.close(); }
+});
+
+test('Play keeps registration and sequence controls within reach', async ({ page }) => {
+  const { state, requests } = await rig(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(button('Next')).toHaveCount(0);
+  state.couplers.push({ idx: 0, name: 'I / P', on: false, routes: [{ from: 1 }] });
+  state.combinations.frames = 3;
+  state.combinations.frame = 1;
+  state.combinations.divisionals = { 1: [3] };
+  for (let i = 0; i < 16; i++) state.stops.push({ ...state.stops[0], id: i + 10, name: `Flute ${i} 8'` });
+  await button('I / P').click();
+  await expect(button('I / P')).toHaveAttribute('aria-pressed', 'true');
+  await button('Pedal piston 3').click();
+  await expect.poll(() => requests.includes('/api/divisional?manual=1&n=3')).toBe(true);
+  const last = button('Flute 15 8′');
+  await last.click();
+  await expect(page.locator('.division-heading').first()).toBeInViewport();
+  await expect(page.locator('.division-heading').first()).toContainText('1 / 17');
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await button('Cancel').click();
+  await expect(last).toHaveAttribute('aria-pressed', 'false');
+  await button('Next').click();
+  await expect(page.locator('.stepper')).toContainText('2 / 3');
+  await button('Prev').click();
+  await expect(page.locator('.stepper')).toContainText('1 / 3');
 });

@@ -55,11 +55,11 @@ export function App() {
   return <div className="app" data-density={density}>
     <header className="topbar">
       <Text className="instrument" fw={600} title={state?.organ}>{state?.organ ?? 'Aristide'}</Text>
-      <nav aria-label="Panels">{panels.map(name => <Button key={name} variant={panel === name ? 'filled' : 'subtle'} color={panel === name ? undefined : 'gray'}
+      <nav aria-label="Panels">{panels.map(name => <Button key={name} variant="subtle" color="gray"
         onClick={() => setPanel(name)} aria-current={panel === name ? 'page' : undefined}>{name}</Button>)}</nav>
       <Tooltip label={undo ? 'Undo' : 'Nothing to undo'}><ActionIcon variant="default" size="lg" disabled={!undo} aria-label="Undo" onClick={() => undo?.()}><Undo2 size={18}/></ActionIcon></Tooltip>
-      <Text className="meters" c="dimmed" size="xs">CPU —<br/>{state?.memory ? `${state.memory.resident_mb} MB` : 'Memory —'}</Text>
-      <Button color="red" variant="filled" disabled={!engine.ready} onClick={() => command('panic')}>Panic</Button>
+      {state?.memory && <Text className="meters" size="xs">{state.memory.resident_mb} MB</Text>}
+      <Button className="panic" color="red" variant="outline" disabled={!engine.ready} onClick={() => command('panic')}>Panic</Button>
       <ActionIcon size="lg" variant={panel === 'Settings' ? 'filled' : 'default'} aria-label="Settings" onClick={() => setPanel('Settings')}><Settings size={20}/></ActionIcon>
     </header>
     <main>
@@ -94,17 +94,26 @@ function PreviewLinks() {
 function Play({ state, command, openStop, openLibrary }: { state: Snapshot; command: Command; openStop: (stop: Stop) => void; openLibrary: () => void }) {
   if (!state.organ) return <Stack align="center" p="xl"><Text>Choose an organ to begin.</Text><Button onClick={openLibrary}>Open Library</Button></Stack>;
   return <div className="play">
-    <div className="divisions">{state.manuals.map(manual => <section className="division" key={manual.idx} aria-label={manual.name}>
-      <header className="division-heading"><Text fw={600}>{manual.name}</Text>{state.manual_tuning?.filter(t => t.idx === manual.idx).map(t => <Text key={t.idx} size="xs" c="violet">{t.temperament}, {t.reference.hz}</Text>)}</header>
-      <div className="stops">{state.stops.filter(stop => stop.midx === manual.idx).map(stop => <StopButton key={stop.id} stop={stop} open={() => openStop(stop)} toggle={() => command('stop', { id: stop.id, on: stop.on ? 0 : 1 })}/>)}</div>
-      {state.couplers.filter(c => !c.hidden && c.routes.some(r => r.from === manual.idx)).map(c => <Button className="coupler" key={c.idx} variant={c.on ? 'filled' : 'default'} aria-pressed={c.on} onClick={() => command('coupler', { idx: c.idx, on: c.on ? 0 : 1 })}>{c.name}</Button>)}
+    <div className="divisions">{state.manuals.map(manual => {
+      const stops = state.stops.filter(stop => stop.midx === manual.idx);
+      const drawn = stops.filter(stop => stop.on).length;
+      const couplers = state.couplers.filter(c => !c.hidden && c.routes.some(r => r.from === manual.idx));
+      return <section className="division" key={manual.idx} aria-label={manual.name}>
+      <header className="division-heading"><div><strong>{manual.name}</strong>{state.manual_tuning?.filter(t => t.idx === manual.idx).map(t => <Text key={t.idx} size="xs" c="violet">{t.temperament}, {t.reference.hz}</Text>)}</div>
+        <span title={`${drawn} of ${stops.length} stops drawn`}>{drawn} / {stops.length}</span>
+      </header>
+      <div className="stops">{stops.map(stop => <StopButton key={stop.id} stop={stop} open={() => openStop(stop)} toggle={() => command('stop', { id: stop.id, on: stop.on ? 0 : 1 })}/>)}</div>
+      {couplers.length > 0 && <div className="couplers" role="group" aria-label="Couplers">{couplers.map(c => <Button className="coupler" key={c.idx} variant={c.on ? 'filled' : 'default'} aria-pressed={c.on} onClick={() => command('coupler', { idx: c.idx, on: c.on ? 0 : 1 })}>{c.name}</Button>)}</div>}
       <Group className="divisionals" gap="xs">{(state.combinations?.divisionals[String(manual.idx)] ?? []).map(n => <Button key={n} variant={state.combinations?.matching_divisionals[String(manual.idx)]?.includes(n) ? 'filled' : 'default'} aria-label={`${manual.name} piston ${n}`} onClick={() => command('divisional', { manual: manual.idx, n })}>{n}</Button>)}</Group>
-    </section>)}</div>
+    </section>;
+    })}</div>
     <footer className="pistons"><Button variant={state.setter ? 'filled' : 'default'} aria-pressed={state.setter} onClick={() => command('setter', { on: state.setter ? 0 : 1 })}>Set</Button>
-      {Array.from({ length: Math.max(8, ...state.generals) }, (_, i) => i + 1).map(n => <Button key={n} aria-label={`General ${n}`} variant={state.combinations?.matching_generals.includes(n) ? 'filled' : 'default'} onClick={() => command('general', { n })}>{n}</Button>)}
-      <Button variant="default" onClick={() => command('cancel')}>Cancel</Button><span className="spacer"/>
+      <div className="generals" role="group" aria-label="Generals">{Array.from({ length: Math.max(8, ...state.generals) }, (_, i) => i + 1).map(n => <Button key={n} aria-label={`General ${n}`} variant={state.combinations?.matching_generals.includes(n) ? 'filled' : 'default'} onClick={() => command('general', { n })}>{n}</Button>)}</div>
+      <Button variant="default" onClick={() => command('cancel')}>Cancel</Button>
+      {state.combinations && state.combinations.frames > 0 && <div className="stepper">
       <Button variant="default" leftSection={<ChevronLeft size={20}/>} onClick={() => command('stepper', { go: 'prev' })}>Prev</Button>
-      <Button variant="default" rightSection={<ChevronRight size={20}/>} onClick={() => command('stepper', { go: 'next' })}>Next</Button>
+      <span>{state.combinations.frame} / {state.combinations.frames}</span>
+      <Button variant="default" rightSection={<ChevronRight size={20}/>} onClick={() => command('stepper', { go: 'next' })}>Next</Button></div>}
     </footer>
   </div>;
 }
@@ -116,11 +125,15 @@ function StopButton({ stop, toggle, open }: { stop: Stop; toggle: () => void; op
   const clear = () => { clearTimeout(timer.current); };
   useEffect(() => clear, []);
   const footage = stop.pitch.footage ?? stop.pitch.native;
+  const pitch = footage ? formatFootage(footage) : stop.ranks.length > 1 ? `${stop.ranks.length} ranks` : '';
+  // Split a matching printed footage only. Preserve historic and retuned labels.
+  const name = footage && stop.name.replace(/'$/, '′').endsWith(` ${pitch}`)
+    ? stop.name.slice(0, -pitch.length).trimEnd() : stop.name;
   return <button className="stop" aria-pressed={stop.on} onContextMenu={e => { e.preventDefault(); open(); }}
     onPointerDown={e => { consumed.current = false; origin.current = { x: e.clientX, y: e.clientY }; if (e.button === 0) timer.current = setTimeout(() => { consumed.current = true; open(); }, 600); }}
     onPointerMove={e => { if (Math.hypot(e.clientX - origin.current.x, e.clientY - origin.current.y) > 10) { clear(); consumed.current = true; } }}
     onPointerUp={clear} onPointerCancel={() => { clear(); consumed.current = true; }} onPointerLeave={clear}
     onClick={() => { if (!consumed.current) toggle(); consumed.current = false; }}>
-    <span className="stop-name">{stop.name}{stop.custom && <span className="stop-mark" aria-label="custom"> ◇</span>}</span><span className="stop-pitch">{footage ? formatFootage(footage) : stop.ranks.length > 1 ? `${stop.ranks.length} ranks` : ''}</span>
+    <span className="stop-name">{name}{stop.custom && <span className="stop-mark" aria-label="custom"> ◇</span>}</span><span className="stop-pitch">{pitch}</span>
   </button>;
 }
