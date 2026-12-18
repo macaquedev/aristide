@@ -103,5 +103,6 @@ test('learn keyboards before loading, then connect, disconnect, reset and undo',
   await button('Keyboard 3 plays Great').tap();
   await expect.poll(() => midi.connections[1].keyboards).toEqual([1, 3]);
   await button('Close connections').tap();
-  await expect(page.locator('.division-heading').nth(1)).toContainText('Keyboard 1 + Keyboard 3');
+  await page.getByRole('combobox', { name: 'Show division' }).selectOption('1');
+  await expect(page.locator('.division-heading:visible')).toContainText('Keyboard 1 + Keyboard 3');
 });

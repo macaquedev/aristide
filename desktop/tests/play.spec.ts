@@ -300,3 +300,37 @@ test('Play keeps registration and sequence controls within reach', async ({ page
   await button('Prev').click();
   await expect(page.locator('.stepper')).toContainText('1 / 3');
 });
+
+test('large organs keep stable columns and registrations across division jumps', async ({ page }) => {
+  const { state, requests } = await rig(page);
+  const index = page.getByRole('navigation', { name: 'Divisions' });
+  await expect(index).toHaveCount(0);
+  for (let i = 2; i < 8; i++) {
+    state.manuals.push({ idx: i, name: 'Manual ' + i, pedal: false, held: [] });
+    state.stops.push({ ...state.stops[0], midx: i, id: 100 + i, name: 'Reed ' + i });
+  }
+  const jump = (name: string) => index.getByRole('button', { name });
+  for (let i = 0; i < 40; i++) state.stops.push({ ...state.stops[0], midx: 4, id: 200 + i, name: 'Long list ' + i });
+  await jump('Manual 7').click();
+  const last = page.getByRole('button', { name: 'Reed 7' });
+  await expect(last).toBeInViewport();
+  const position = await last.boundingBox();
+  await last.click();
+  await expect(jump('Manual 7')).toContainText('1');
+  await page.getByRole('button', { name: 'Long list 39' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Reed 4' })).not.toBeInViewport();
+  expect(await last.boundingBox()).toEqual(position);
+  await jump('Manual 4').click();
+  await expect(page.getByRole('button', { name: 'Reed 4' })).toBeInViewport();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  expect(await last.boundingBox()).toEqual(position);
+  await jump('Great').click();
+  await expect(last).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Bourdon' })).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('combobox', { name: 'Show division' }).selectOption('7');
+  await expect(last).toBeInViewport();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'General 8' })).toBeInViewport();
+  expect(requests).toEqual(['/api/stop?id=107&on=1']);
+});

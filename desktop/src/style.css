@@ -75,16 +75,55 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   grid-template-rows: minmax(0,1fr) auto;
   font-variant-numeric: tabular-nums;
 }
+.registration {
+  display: flex;
+  padding-inline: var(--edge);
+  gap: 24px;
+  min-height: 0;
+}
+.registration:has(.division-picker) { flex-direction: column; gap: 0; }
+.division-picker {
+  font: inherit;
+  color: var(--ink);
+  background: var(--face);
+  border: 0;
+  min-height: var(--touch);
+  padding-inline: 8px;
+}
+.division-index {
+  flex: 0 0 222px;
+  overflow: auto;
+  padding: 12px 12px 12px 0;
+  border-right: 1px solid var(--rule);
+}
+.division-index button {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--touch);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding-inline: 8px;
+  border: none;
+  background: transparent;
+}
+.division-index span { color: var(--quiet); }
+.division-index [aria-current], .division[data-selected] strong { color: var(--lit); }
 .divisions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 222px), 1fr));
-  padding: 12px var(--edge) 24px;
-  gap: 24px var(--edge);
-  align-content: start;
-  overflow: auto;
-  scroll-padding-top: 84px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 24px;
 }
-.division { min-width: 0; }
+.division { overflow: auto; padding: 12px 0 24px; scroll-padding-top: 84px; }
 .division-heading {
   position: sticky;
   top: 0;
