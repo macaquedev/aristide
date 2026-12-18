@@ -67,6 +67,15 @@ either keyboard or the stops drawn on the Pédale.
 ### Controls and circuits
 
 Every musical control works digitally even when no hardware is assigned.
+Physical controls, on-screen controls, shortcuts and circuits address the
+same actions and parameters, including workspace actions. The source
+of an input gives it no special authority. Hardware capabilities determine
+which gestures and feedback a device can support.
+
+For example, a piston and an on-screen button can both toggle the Montre.
+If a registration draws it, both controls reflect that change wherever
+feedback is available. The next toggle from either control retires it.
+
 A physical control can drive several digital controls and vice versa.
 Support ranges, curves, inversion and feedback to capable devices. A player
 who replaces a physical keyboard can reassign it without rebuilding the
