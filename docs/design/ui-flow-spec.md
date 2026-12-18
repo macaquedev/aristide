@@ -59,6 +59,12 @@ Any keyboard can play several divisions, including across instruments.
 Several keyboards can play the same division. A division can also sit unused
 until a connection is enabled. The player can change connections while playing.
 
+**No registration layers.** Parallel connections can address the same
+stop independently. For example, one connection plays a Principal at
+written pitch and another plays it an octave higher. A player can
+switch either connection without copying the stop or selecting a layer.
+The term “layer” in storage refers to edits above imported files.
+
 For example, Keyboard I plays the Grand-Orgue directly and sends only its
 lowest held note to the Pédale. Keyboard II also plays the Grand-Orgue an
 octave higher. The player can switch off the automatic bass without changing

@@ -10,9 +10,9 @@ registration can be muted while you keep playing the first.
 
 This is a worked example from the Orgelpark's
 [research report, PDF pages 28–29](https://www.orgelpark.nl/content/files/reports/5/2/pdf/orgelpark-research-report-5_2.pdf#page=28).
-For Aristide, the most useful idea is **independent registrations that
-can sound together on one keyboard**. Our design already covers successive
-registrations in depth. Simultaneous ones deserve the same attention.
+For Aristide, the most useful idea is **independent ways to play the same stop from one keyboard**.
+Alex chose parallel connections for this behaviour. Registration layers
+belong to the Amsterdam console described here. Aristide will omit them.
 
 ## A short viewing route
 
@@ -341,25 +341,19 @@ a detached upper melody. An isolated single-note test misses the difference.
   walks stored registrations. Selective continuous recall, independent
   sequences and configurable takeover in the [design spec](../design/ui-flow-spec.md)
   remain design targets.
-- The hard question is whether a second registration can use the same
-  stop with independent selection, timing and mute while retaining one
-  underlying stop definition. A cloned stop alone cannot express the
-  relationship between two evolving groups of stops.
 
 ### A small experiment before the next screen design
 
-Keep the existing divisions. Start with their ordinary registration and
-play immediately. Offer an optional second registration on one keyboard.
-The following is a proposal, not an implemented feature.
+Start with the normal connections already in place. Try adding one
+independent path to a stop while playing. This is a proposed test.
 
-| Input | Registration | Rule | Destination |
+| Input | Connection | Rule | Destination |
 | --- | --- | --- | --- |
 | Keyboard III | A | Every key, as played | Principal 8′ |
 | Keyboard III | B | Fast attacks only, up four keys | The same Principal 8′ |
-| Keyboard I | Link to A | Lowest note only | Follow A's selection |
 
-1. Change A. The linked line should follow it. B should keep its selection.
-   Make an independent copy of A and repeat the test.
+1. Toggle A and B separately. Adjust the transposition on B. A should
+   still play at written pitch. Both should follow edits to the Principal.
 2. Play C and E with the velocity gate open. The shifted C and normal E
    may request the same physical pipe. Release C. E must survive. Decide
    explicitly when two requests share one speaking pipe and when two
@@ -376,7 +370,7 @@ The following is a proposal, not an implemented feature.
    check that it reads the existing state.
 6. Repeat with three physical manuals, then with touch alone. Count
    steps to first sound and to the first altered registration. If a
-   new user has to configure layers first, the default has failed.
+   new user has to configure connections first, the default has failed.
 
 **Recommendation.** Compare this single musical task against jOrgan
 and Masterpiece before expanding the window manager. The strongest reason
